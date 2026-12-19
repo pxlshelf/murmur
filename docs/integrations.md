@@ -44,7 +44,9 @@ Use for client hunting: the monthly "Who is hiring" and "Freelancer? Seeking fre
 any time. It ships behind a feature flag (`source.google_news_rss`), and its loss must not affect
 other sources ([RISK-03](risks.md)). Whether to use it at all is open: `[OPEN] OD-19`. The feed's
 own copyright line (above) forbids any use other than a personal, non-commercial feed reader, and
-Murmur is a business product. So the code exists but the flag stays off until the founder decides.
+Murmur is a business product. **Founder decision (OD-19, 2026-12-19):** use it while Murmur is in
+personal use, and remove it later. Migration `20261219182042_google_news_flag.sql` turns the flag
+on for everyone; it must go off before the first beta workspace (Phase 4 dependency).
 
 ### YouTube Data API v3 (Phase 4)
 
