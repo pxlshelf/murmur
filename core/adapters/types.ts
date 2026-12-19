@@ -1,0 +1,47 @@
+// The one interface every source implements (architecture.md "Source adapters", ADR-011).
+// Web APIs only: Edge Functions import core/ directly, so imports carry their .ts extension.
+import type {Json} from '../database.types.ts';
+
+/** Same list as the source check in the content schema migration. */
+export type SourceId = 'hn' | 'rss' | 'youtube' | 'bluesky' | 'reddit';
+export type ExternalId = string;
+
+/** What to look for. The pipeline builds it from a Topic's keywords and competitors. */
+export type TopicQuery = {terms: readonly string[]};
+
+/** Requests this run may still make. The adapter asks before every request and stops on false. */
+export type RateBudget = {take(): boolean};
+
+/** One response body, stored as-is in raw_payloads before anything reads it. */
+export type RawPayload = {source: SourceId; requestKey: string; fetchedAt: string; payload: Json};
+
+export type FetchResult = {
+  payloads: RawPayload[];
+  /** Where the next run can start. Absent when this run stopped early (budget or rate limit). */
+  cursor?: string;
+  /** Set when the source said "slow down"; the breaker opens on it (architecture.md). */
+  rateLimit?: {retryAfterS?: number};
+};
+
+export type DeletedResult = {deleted: ExternalId[]};
+
+/** One post or comment, in the shape of the posts and post_engagement tables. */
+export type NormalisedPost = {
+  externalId: ExternalId;
+  canonicalUrl: string;
+  authorHandle: string | null;
+  title: string | null;
+  /** Plain text. Source HTML is stripped here; post text is never rendered as HTML. */
+  body: string | null;
+  publishedAt: string;
+  engagement: Partial<Record<'likes' | 'comments' | 'shares' | 'views', number>>;
+};
+
+export interface SourceAdapter {
+  source: SourceId;
+  search(q: TopicQuery, since: Date, budget: RateBudget, signal: AbortSignal): Promise<FetchResult>;
+  refreshEngagement(ids: ExternalId[], signal: AbortSignal): Promise<FetchResult>;
+  checkDeleted(ids: ExternalId[], signal: AbortSignal): Promise<DeletedResult>;
+  /** Pure: no network, no clock. Throws when the payload's shape is not the one recorded. */
+  normalise(raw: RawPayload): NormalisedPost[];
+}

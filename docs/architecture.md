@@ -97,7 +97,13 @@ interface SourceAdapter {
   normalise(raw: RawPayload): NormalisedPost[];   // pure
 }
 // FetchResult = { payloads: RawPayload[]; cursor?: string; rateLimit?: { retryAfterS?: number } }
+// TopicQuery = { terms: string[] }   (the pipeline builds it from keywords and competitors)
+// RateBudget = { take(): boolean }    (asked before every request; false means stop)
 ```
+
+The real types are in `core/adapters/types.ts` (built in T-017). An adapter returns a 429 as
+`rateLimit` with what it already has, and throws on a 5xx, timeout, non-JSON body or changed
+shape. `cursor` is left out when a run stopped early, so the next run starts from the same place.
 
 Per adapter: its own timeout (default 15 s per request), rate budget (requests per window, from
 [integrations.md](integrations.md)), and circuit breaker in `source_state`:

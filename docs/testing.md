@@ -54,7 +54,7 @@ Test IDs trace to requirements ([prd.md](prd.md)) and features ([features.md](fe
 | TST-071 | Load test ([below](#load-test)) | R7, NFR-014 | 5 |
 | TST-080 | Spend caps: a call over the Topic or workspace cap is skipped (`skipped_cap`), the post is `rules_only`, the 80% alert fires | R8 (NFR-008), REQ-113 | 3 |
 | TST-090 | Re-score from stored inputs and the pinned label gives the same total and bucket, for every scoring version in use | R9 (NFR-009), REQ-035 | 3 |
-| TST-100 | Adapter contract suite (per adapter): fixtures for success, empty, 304, 429 with `Retry-After`, 5xx, timeout (hung fixture server), malformed, shape change; only public endpoints | REQ-020–024, NFR-012, NFR-013 | 2 |
+| TST-100 | Adapter contract suite (per adapter): fixtures for success, empty, 304, 429 with `Retry-After`, 5xx, timeout (hung fixture server), malformed, shape change; only public endpoints. Built for HN in `tests/contract/hn/` (T-017); HN has no 304 because its API has no conditional requests | REQ-020–024, NFR-012, NFR-013 | 2 |
 | TST-110 | Migrations: all migrations apply to an empty database; each new migration applies to a copy of the previous schema with seed data; the previous app version's queries still pass after an expand migration. **In CI since T-011:** the first part is `supabase start` itself; the second is `scripts/test-new-migrations.sh`. The third part waits for app queries (T-009 onward) | Releases | 1 |
 | TST-120 | Evaluation gate: precision, false-positive rate and recall per Topic kind meet the current baseline ([below](#evaluation-set)) | REQ-030–033 | 3 |
 | TST-130 | Accessibility: axe check with zero serious violations; keyboard path through each key flow | NFR-010 | 1 |

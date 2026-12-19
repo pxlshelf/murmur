@@ -1,0 +1,110 @@
+{
+ "exhaustive": {
+  "nbHits": false,
+  "typo": false
+ },
+ "exhaustiveNbHits": false,
+ "exhaustiveTypo": false,
+ "hits": [
+  {
+   "_tags": [
+    "comment",
+    "author_rahulvarghese",
+    "story_50880426"
+   ],
+   "author": "rahulvarghese",
+   "comment_text": "I ported coolify from php to typescript to run fully on cloudflare and supabase so that there is no server to manage for the panel.<p><a href=\"https:&#x2F;&#x2F;freeploy.io\" rel=\"nofollow\">https:&#x2F;&#x2F;freeploy.io</a><p><a href=\"https:&#x2F;&#x2F;github.com&#x2F;pullely&#x2F;freeploy\" rel=\"nofollow\">https:&#x2F;&#x2F;github.com&#x2F;pullely&#x2F;freeploy</a><p>It is a exact port so that all coolify services works on the port as well. Why?, because it is 100x efficient in terms of resource usage if you run control panels like coolify that do not need heavy compute on cloudflare workers and a postgress database. And I made it multi tenant as well so n mumber of orgs can be created. I hosted it for free with a good hoby limit on cloudefalre 5$ and free supabase plans for anyone to use it. I am hoping it donations alone I can continue serve this free forever.",
+   "created_at": "2026-12-19T12:59:07Z",
+   "created_at_i": 1797685147,
+   "objectID": "50964558",
+   "parent_id": 50880426,
+   "story_id": 50880426,
+   "story_title": "Ask HN: What are you working on? (December 2026)",
+   "updated_at": "2026-12-19T13:00:51Z"
+  },
+  {
+   "_tags": [
+    "story",
+    "author_prototo3",
+    "story_50943180",
+    "show_hn"
+   ],
+   "author": "prototo3",
+   "children": [
+    50957590
+   ],
+   "created_at": "2026-12-17T21:41:27Z",
+   "created_at_i": 1797543687,
+   "num_comments": 2,
+   "objectID": "50943180",
+   "points": 1,
+   "story_id": 50943180,
+   "story_text": "Initially, I made this game for myself. The rules are so simple I assumed it would already exist but I couldn&#x27;t find a game like this where you have some starting bounds, any word length, and the alphabet on screen. After a while I shared it with coworkers and comparing daily results was fun so I polished it a bit more before submitting here.<p>The rules are simple - you get two words, and the answer is somewhere between them in the dictionary. Your guesses become the new top or bottom word. It&#x27;s basically binary search for words but you have to think of the midpoint word yourself, which is harder than it sounds.<p>Each finished daily goes through a Cloudflare Worker and Turnstile to Supabase, which replays your guesses before they count toward the &quot;how you compare&quot; chart (to prevent fake submissions). I built in spare time since April. No hiding that I used AI for some parts like the icon and UI (I&#x27;m mostly a backend engineer, not good with frontend).",
+   "title": "Show HN: I made a daily game where the answer is alphabetically between 2 words",
+   "updated_at": "2026-12-18T23:50:34Z",
+   "url": "https://wordgap.app/"
+  },
+  {
+   "_tags": [
+    "story",
+    "author_wyodeb",
+    "story_50926763"
+   ],
+   "author": "wyodeb",
+   "children": [
+    50926764
+   ],
+   "created_at": "2026-12-16T21:53:43Z",
+   "created_at_i": 1797458023,
+   "num_comments": 0,
+   "objectID": "50926763",
+   "points": 1,
+   "story_id": 50926763,
+   "title": "Five curl requests that show whether your Supabase tables are open",
+   "updated_at": "2026-12-16T21:55:43Z",
+   "url": "https://tenty.dev/blog/five-curl-requests-that-show-whether-your-supabase-tables-are-open"
+  },
+  {
+   "_tags": [
+    "story",
+    "author_andai",
+    "story_50966256",
+    "ask_hn"
+   ],
+   "author": "andai",
+   "created_at": "2026-12-19T15:53:36Z",
+   "created_at_i": 1797695616,
+   "num_comments": 0,
+   "objectID": "50966256",
+   "points": 1,
+   "story_id": 50966256,
+   "story_text": "I am losing my goddamn mind over here",
+   "title": "Ask HN: What's the least AI-sounding AI?",
+   "updated_at": "2026-12-19T15:59:22Z"
+  }
+ ],
+ "hitsPerPage": 100,
+ "nbHits": 4,
+ "nbPages": 1,
+ "page": 0,
+ "params": "query=supabase&tags=%28story%2Ccomment%29&numericFilters=created_at_i%3E%3D1797000000&hitsPerPage=100&page=0&advancedSyntax=true&analyticsTags=backend",
+ "processingTimeMS": 21,
+ "processingTimingsMS": {
+  "_request": {
+   "roundTrip": 20
+  },
+  "afterFetch": {
+   "format": {
+    "highlighting": 1,
+    "total": 1
+   }
+  },
+  "fetch": {
+   "query": 19,
+   "total": 20
+  },
+  "total": 21
+ },
+ "query": "supabase",
+ "serverTimeMS": 24
+}
