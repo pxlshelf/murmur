@@ -150,10 +150,14 @@ session** (AGENTS.md rule 12).
 
 ## Next task
 
-**T-017 is built** (PR open): the adapter interface (`core/adapters/types.ts`), the HN adapter
-(`core/adapters/hn/adapter.ts`) and its contract tests on recorded fixtures (`tests/contract/hn/`).
-After the founder says merge, next is **T-018: RSS adapter**. Full row in
+**T-018 is built** (PR open): the RSS and Atom adapter (`core/adapters/rss/adapter.ts`) with
+conditional requests, `feedUrl()` for checking a `topic_sources` config, shared helpers in
+`core/adapters/shared.ts`, and contract tests on recorded feeds (`tests/contract/rss/`). After the
+founder says merge, next is **T-019: Job runner and `collect`**. Full row in
 [roadmap.md](roadmap.md#phase-2-tasks). No database change, so no deploy.
+
+**Founder decision needed: OD-19** (Google News RSS). Its feeds forbid non-personal use, so the
+recommendation is now "no". The flag `source.google_news_rss` stays off (no row = off).
 
 T-013 (health and operator alerts) is **skipped for now**: it waits for a Slack webhook. T-028
 (Sign in with Claude) is **paused**: branch `t-028-claude-sign-in`, PR #16 closed.
@@ -163,17 +167,18 @@ dropped a connection ("Connection terminated unexpectedly") right after a reset.
 it was never captured. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
-Exact prompt to start T-018:
+Exact prompt to start T-019:
 
 ```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-018 row in docs/roadmap.md, the
-source adapters part of docs/architecture.md and the RSS part of docs/integrations.md. Follow the
-HN adapter (core/adapters/hn/) and its contract tests (tests/contract/hn/) as the pattern.
-Branch t-018-rss-adapter from main. All network calls go through http() in core/http/client.ts;
-core/ imports keep their .ts ending (ADR-010). Contract tests use recorded fixtures, never the
-live feeds, and include 304 → no rows. OD-19 (Google News RSS) is still open: build it behind the
-source.google_news_rss flag, off by default. Run npm run verify, update the docs in plain words,
-and open one PR.
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-019 row in docs/roadmap.md, the
+pipeline and jobs parts of docs/architecture.md, ADR-010 (how core/ is shared with Edge
+Functions) and docs/data-model.md for topic_sources, raw_payloads and posts. Branch
+t-019-collect from main. Build the collect job on the adapters in core/adapters/ (HN and RSS),
+using runJob from core/pipeline/run.ts. Read the source.google_news_rss flag per workspace and
+pass it to feedUrl(); store FetchResult.validators on topic_sources. Check that
+`supabase functions deploy` bundles core/ (ADR-010 says this is unchecked); deploy only to
+murmur-dev and only with the founder's go-ahead. Every network call goes through http(). Run
+npm run verify, update the docs in plain words, and open one PR.
 ```
 
 ## Verification commands
@@ -211,7 +216,7 @@ The founder decides each. Every `[OPEN]` in the docs points to one of these.
 | OD-16 | Branch protection on a private Free GitHub repo | **Closed (T-005, 2026-12-18): doesn't apply.** The repo is public; protection on `main` is on | Public repos get it on Free | Reopen only if the repo goes private |
 | OD-17 | Who may delete a Topic | **Any member** (owners can restore from audit) | Small teams; Topics are shared work | Owners only |
 | OD-18 | Where Quartz's Sidebar comes from | **Not in the registry (checked in T-001). Keep the layer-3 `AppShell` stand-in without a sidebar; add navigation in layer 3 when Phase 2 screens need it, and report the gap upstream** | `SKILL.md`'s page shell names Sidebar, but its component list doesn't | Use shadcn's own sidebar themed by Quartz tokens (risk: not Quartz-reviewed) |
-| OD-19 | Use Google News RSS at all | **Yes, behind a flag, storing headline, link and source only** | Useful for brand news; no official docs, so it may break or be disallowed | Publisher RSS feeds only |
+| OD-19 | Use Google News RSS at all | **No: publisher RSS feeds only** (changed in T-018). The code is built behind `source.google_news_rss`, which stays off | Every Google News feed says it is "solely" for "a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited" (recorded 2026-12-19) | Turn the flag on anyway and accept the terms risk; or ask Google for permission |
 | OD-20 | Toolchain details: schema library, test runners, exact Supabase CLI commands | **Decide in T-001 to T-004** (Vitest decided in T-002; ASSUMED zod, Playwright) and record in development.md | Small, reversible choices best made with the code | Decide now without the code |
 
 ## Blockers and unverified facts
@@ -260,3 +265,4 @@ No blockers. These need checking before the task named:
 | 2026-12-19 | T-015 | `core/http/client.ts`: `http()` with a required timeout, opt-in retries (jitter, Retry-After up to 30 s), `onAttempt` for the breaker; lint bans bare `fetch`; health, flags and run store moved onto it. Edge Functions import `core/` directly via `_shared/` (checked with `functions serve`; deploy not yet). T-013 skipped (no Slack yet) | T-016 |
 | 2026-12-19 | T-016 | `*_content_schema.sql`: 8 tables with RLS (topics and sources for members; posts, engagement and stories readable through a visible topic post; raw payloads and source state system-only). RLS suite now 14 tables (plan 136), proven to fail with a loosened posts policy; TST-110 passes | T-017 |
 | 2026-12-19 | T-017 | `SourceAdapter` types; HN adapter (Algolia search and engagement, Firebase for deletions; HTML turned into plain text; ids checked as numbers); 11 contract tests on recorded fixtures (proven to fail when text stripping breaks); Algolia facts confirmed by recorded responses; `.ts` imports in `core/` with `allowImportingTsExtensions`, loaded by `functions serve` | T-018 |
+| 2026-12-19 | T-018 | RSS 2.0, RSS 1.0 and Atom adapter (regex reader, no XML library; summary only; http(s) links only); conditional GET (real 304s seen from two feeds); `feedUrl()` checks config (no private hosts; Google News only with the flag); shared helpers moved to `core/adapters/shared.ts`; 14 RSS contract tests (proven to fail when ETag or link checks break). Found: Google News feeds forbid non-personal use, so OD-19 now recommends no | T-019 |

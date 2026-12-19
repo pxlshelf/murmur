@@ -6,8 +6,14 @@ import type {Json} from '../database.types.ts';
 export type SourceId = 'hn' | 'rss' | 'youtube' | 'bluesky' | 'reddit';
 export type ExternalId = string;
 
-/** What to look for. The pipeline builds it from a Topic's keywords and competitors. */
-export type TopicQuery = {terms: readonly string[]};
+/** A feed and what it sent last time, for a conditional request (RFC 9110). */
+export type Feed = {url: string; etag?: string | null; lastModified?: string | null};
+
+/**
+ * What to look for. The pipeline builds it from a Topic's keywords and competitors, and for RSS
+ * from the topic_sources row (feed URL, stored ETag and Last-Modified).
+ */
+export type TopicQuery = {terms: readonly string[]; feed?: Feed};
 
 /** Requests this run may still make. The adapter asks before every request and stops on false. */
 export type RateBudget = {take(): boolean};
@@ -17,10 +23,12 @@ export type RawPayload = {source: SourceId; requestKey: string; fetchedAt: strin
 
 export type FetchResult = {
   payloads: RawPayload[];
-  /** Where the next run can start. Absent when this run stopped early (budget or rate limit). */
+  /** Where the next run can start. Absent when this run stopped early (budget or rate limit), or the source has none (RSS). */
   cursor?: string;
   /** Set when the source said "slow down"; the breaker opens on it (architecture.md). */
   rateLimit?: {retryAfterS?: number};
+  /** RSS: what to send next time. Store on topic_sources (etag, last_modified). */
+  validators?: {etag: string | null; lastModified: string | null};
 };
 
 export type DeletedResult = {deleted: ExternalId[]};
