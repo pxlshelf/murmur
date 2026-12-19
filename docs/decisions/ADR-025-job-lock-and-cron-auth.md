@@ -1,6 +1,6 @@
 # ADR-025: Job lock as a row, and how pg_cron calls jobs
 
-- **Status:** Proposed
+- **Status:** Accepted (founder, 2026-12-20)
 - **Date:** 2026-12-20
 - **Deciders:** proposed by the T-019 session; founder to accept
 - **Requirements:** NFR-003, REQ-025, TST-191, TST-192

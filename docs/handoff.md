@@ -150,11 +150,11 @@ session** (AGENTS.md rule 12).
 
 ## Next task
 
-**T-019 is built** (PR open): the `collect` job. pg_cron calls it every 15 minutes; it takes a
+**T-019 is done** (PR #23 merged): the `collect` job. pg_cron calls it every 15 minutes; it takes a
 job lock, leases due Topic × source pairs, searches HN and RSS, stores raw payloads and backs off
 failed pairs until they are dead letters. Locally, cron ran it and HN, the Supabase blog and
 Google News were collected. [ADR-025](decisions/ADR-025-job-lock-and-cron-auth.md) (job lock as a
-row; cron auth) is Proposed for the founder.
+row; cron auth) was accepted by the founder on 2026-12-20.
 
 **Founder steps after merge** (one at a time, development.md "Scheduled jobs"): add the
 `SUPABASE_ACCESS_TOKEN` GitHub secret; run **Deploy database** (dry run, then real; it now also
@@ -273,4 +273,4 @@ No blockers. These need checking before the task named:
 | 2026-12-19 | T-017 | `SourceAdapter` types; HN adapter (Algolia search and engagement, Firebase for deletions; HTML turned into plain text; ids checked as numbers); 11 contract tests on recorded fixtures (proven to fail when text stripping breaks); Algolia facts confirmed by recorded responses; `.ts` imports in `core/` with `allowImportingTsExtensions`, loaded by `functions serve` | T-018 |
 | 2026-12-19 | T-018 | RSS 2.0, RSS 1.0 and Atom adapter (regex reader, no XML library; summary only; http(s) links only); conditional GET (real 304s seen from two feeds); `feedUrl()` checks config (no private hosts; Google News only with the flag); shared helpers moved to `core/adapters/shared.ts`; 14 RSS contract tests (proven to fail when ETag or link checks break). Found: Google News feeds forbid non-personal use, so OD-19 now recommends no | T-019 |
 | 2026-12-19 | OD-19 | Founder: Google News on for personal use, removed later. Migration turns `source.google_news_rss` on; turning it off is a Phase 4 dependency | T-019 |
-| 2026-12-20 | T-019 | `collect`: migration (topic_sources work-item columns, `job_locks`, claim/lock/replay/invoke functions, pg_cron every 15 min), `core/pipeline/collect.ts` + `retry.ts`, `core/rest.ts` (secret key in `apikey` only), Edge Function `collect` (checks the key itself), Deploy database now deploys functions too. 9 unit + 2 local-DB tests, 14 pgTAP checks; RLS suite 15 tables (plan 144). Locally: cron fired every 15 min, collect stored HN, blog and Google News payloads; a wrong key gets 401. ADR-025 Proposed | T-020 |
+| 2026-12-20 | T-019 | `collect`: migration (topic_sources work-item columns, `job_locks`, claim/lock/replay/invoke functions, pg_cron every 15 min), `core/pipeline/collect.ts` + `retry.ts`, `core/rest.ts` (secret key in `apikey` only), Edge Function `collect` (checks the key itself), Deploy database now deploys functions too. 9 unit + 2 local-DB tests, 14 pgTAP checks; RLS suite 15 tables (plan 144). Locally: cron fired every 15 min, collect stored HN, blog and Google News payloads; a wrong key gets 401. ADR-025 accepted (founder, 2026-12-20) | T-020 |
