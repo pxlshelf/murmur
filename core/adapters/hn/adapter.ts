@@ -2,6 +2,7 @@
 // Firebase API. Facts and their status: integrations.md "Hacker News".
 import {http} from '../../http/client.ts';
 import type {Json} from '../../database.types.ts';
+import {htmlToText, httpUrl, rateLimitOf} from '../shared.ts';
 import type {ExternalId, NormalisedPost, RawPayload, SourceAdapter} from '../types.ts';
 
 export type HnOptions = {
@@ -36,18 +37,6 @@ function isPage(v: unknown): v is Page {
   return typeof p === 'object' && p !== null && Array.isArray(p.hits) && typeof p.nbPages === 'number';
 }
 
-/** HN sends HTML (<p>, <a>, <i>, <pre>, entities). Keep only the text. */
-export function htmlToText(html: string): string {
-  const named: Record<string, string> = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'"};
-  return html
-    .replace(/<p>/gi, '\n\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) =>
-      e[0] !== '#' ? (named[e.toLowerCase()] ?? m)
-        : String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))))
-    .trim();
-}
-
 /** HN ids are integers; anything else would change the request, so refuse it. */
 function hnId(id: ExternalId): string {
   if (!/^\d+$/.test(id)) throw new Error(`hn: not an item id: ${id}`);
@@ -69,7 +58,7 @@ function toPost(h: Hit): NormalisedPost {
   return {
     externalId: h.objectID,
     // Ask HN, Show HN text posts and comments have no link of their own.
-    canonicalUrl: h.url || itemUrl(h.objectID),
+    canonicalUrl: (h.url && httpUrl(h.url)) || itemUrl(h.objectID),
     authorHandle: h.author ?? null,
     title: kind === 'story' ? (h.title ?? null) : null,
     body: html ? htmlToText(html) : null,
@@ -90,11 +79,7 @@ export function createHnAdapter(opts: HnOptions = {}): SourceAdapter {
     const url = new URL(path, algolia);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     const res = await http(url, req(signal));
-    if (res.status === 429) {
-      await res.body?.cancel();
-      const s = Number(res.headers.get('retry-after'));
-      return {rateLimit: {retryAfterS: Number.isFinite(s) && s > 0 ? s : undefined}};
-    }
+    if (res.status === 429) return {rateLimit: await rateLimitOf(res)};
     if (!res.ok) {
       await res.body?.cancel();
       throw new Error(`hn: ${path} answered ${res.status}`);

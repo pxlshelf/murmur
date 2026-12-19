@@ -70,7 +70,7 @@ Not drawn: `job_runs`, `source_state`, `feature_flags` (system tables).
 | Table | Why | Key columns | Uniques and indexes |
 |---|---|---|---|
 | `topics` | What to listen for. | `workspace_id`, `kind check in ('brand','niche','client_hunting')`, `name`, `keywords text[]`, `excludes text[]`, `competitors text[]`, `alerts_enabled bool`, `digest_enabled bool`, `deleted_at` | index `(workspace_id) where deleted_at is null` |
-| `topic_sources` | Which sources a Topic uses, and per-source config (RSS feed URL). Also holds the collection cursor. | `workspace_id`, `topic_id`, `source`, `config jsonb`, `enabled`, `cursor jsonb`, `next_collect_at`, `etag`, `last_modified` | unique `(topic_id, source, config_hash)`; index `(next_collect_at) where enabled` for `collect` |
+| `topic_sources` | Which sources a Topic uses, and per-source config (for RSS: `{"url": …}` or `{"google_news": true}`, see [integrations.md](integrations.md#google-news-rss-and-generic-rss-phase-2)). Also holds the collection cursor. | `workspace_id`, `topic_id`, `source`, `config jsonb`, `enabled`, `cursor jsonb`, `next_collect_at`, `etag`, `last_modified` | unique `(topic_id, source, config_hash)`; index `(next_collect_at) where enabled` for `collect` |
 | `topic_weight_versions` | Versioned weights per Topic, reversible (REQ-060). | `workspace_id`, `topic_id`, `version int`, `weights jsonb`, `reason`, `active bool` | unique `(topic_id, version)`; unique `(topic_id) where active` |
 
 ### Content: global (Phase 2)

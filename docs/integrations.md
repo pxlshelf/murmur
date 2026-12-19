@@ -35,11 +35,16 @@ Use for client hunting: the monthly "Who is hiring" and "Freelancer? Seeking fre
 | Conditional GET | Send `If-None-Match` with the stored `ETag` and `If-Modified-Since` with the stored `Last-Modified`. A 304 means nothing changed. If both headers are sent, the server uses `If-None-Match`. Source: RFC 9110 §13.1.2, §13.1.3, §8.8.2, §8.8.3, https://www.rfc-editor.org/rfc/rfc9110#name-conditional-requests | CONFIRMED (§8.8 verbatim; §13 from a summary) |
 | Polling etiquette | Poll a feed at most once per collection interval, always conditionally, with a descriptive User-Agent. Back off on 429 or 503, honouring `Retry-After`. | ASSUMED (common practice, no single official source) |
 | Engagement data | None. Reach and Speed are "not available" for RSS (see [prd.md](prd.md#missing-signals)). | CONFIRMED (RSS has no engagement fields) |
-| Storage | Store the headline, link, source name, published time and the feed's summary only. Never fetch or store full article text. | PROPOSED by this doc, because of the Google terms above |
+| Storage | Store the headline, link, source name, published time and the feed's summary only. Never fetch or store full article text. | BUILT in T-018: the adapter reads `description` or `summary` only, never `content` or `content:encoded` |
+| Google News feed copyright line | Every Google News feed says: "This XML feed is made available solely for the purpose of rendering Google News results within a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited." Source: the `<copyright>` element of the recorded feed, `tests/contract/rss/fixtures/google-news.xml` | CONFIRMED (verbatim, 2026-12-19) |
+| Conditional GET in practice | `supabase.com/rss.xml` (ETag and Last-Modified) and GitHub's `releases.atom` (weak ETag) answered 304 to a repeat request. Google News sent neither header, so it always answers 200 with the full feed. | CONFIRMED by live requests (2026-12-19) |
+| Feed config | A `topic_sources` row for `rss` has config `{"url": "https://…"}` or `{"google_news": true}`. `feedUrl()` checks it: http(s) only, no private or local addresses, and Google News only while the flag is on. Google News search URL: `https://news.google.com/rss/search?q=<terms joined with OR>&hl=en-US&gl=US&ceid=US:en`. | BUILT in T-018 (`core/adapters/rss/adapter.ts`) |
 
 **Risk:** Google News RSS is an undocumented endpoint and could change or block automated use at
 any time. It ships behind a feature flag (`source.google_news_rss`), and its loss must not affect
-other sources ([RISK-03](risks.md)). Whether to use it at all is open: `[OPEN] OD-19`.
+other sources ([RISK-03](risks.md)). Whether to use it at all is open: `[OPEN] OD-19`. The feed's
+own copyright line (above) forbids any use other than a personal, non-commercial feed reader, and
+Murmur is a business product. So the code exists but the flag stays off until the founder decides.
 
 ### YouTube Data API v3 (Phase 4)
 

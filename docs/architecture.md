@@ -97,13 +97,18 @@ interface SourceAdapter {
   normalise(raw: RawPayload): NormalisedPost[];   // pure
 }
 // FetchResult = { payloads: RawPayload[]; cursor?: string; rateLimit?: { retryAfterS?: number } }
-// TopicQuery = { terms: string[] }   (the pipeline builds it from keywords and competitors)
+// TopicQuery = { terms: string[]; feed?: { url; etag?; lastModified? } }   (feed: RSS only)
 // RateBudget = { take(): boolean }    (asked before every request; false means stop)
 ```
 
 The real types are in `core/adapters/types.ts` (built in T-017). An adapter returns a 429 as
 `rateLimit` with what it already has, and throws on a 5xx, timeout, non-JSON body or changed
 shape. `cursor` is left out when a run stopped early, so the next run starts from the same place.
+RSS has no cursor: it sends the stored ETag and Last-Modified, a 304 gives no payloads, and
+`FetchResult.validators` carries the new values to store on `topic_sources` (T-018). RSS and Atom
+are read with a few regular expressions in `core/adapters/rss/adapter.ts`, not an XML library,
+because `core/` takes web APIs only ([ADR-010](decisions/ADR-010-modular-monolith.md)). Shared
+helpers (HTML to plain text, http(s)-only links, reading a 429) are in `core/adapters/shared.ts`.
 
 Per adapter: its own timeout (default 15 s per request), rate budget (requests per window, from
 [integrations.md](integrations.md)), and circuit breaker in `source_state`:
