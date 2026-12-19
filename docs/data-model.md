@@ -108,6 +108,7 @@ the `score` stage in the same transaction).
 
 | Table | Why | Key columns | Uniques and indexes |
 |---|---|---|---|
+| `job_locks` | One row while a job run holds that job (ADR-025). | `job`, `holder`, `locked_until` | pk `job` |
 | `job_runs` | Every job run: the durable metric store and run log (R3). | `job`, `correlation_id`, `source` (nullable), `topic_id` (nullable), `started_at`, `finished_at`, `status`, `items_in`, `items_out`, `items_failed`, `cost_usd`, `error` | index `(job, started_at desc)`; index `(source, started_at desc)` |
 | `source_state` | Circuit breaker and rate budget per source (one row per source). | `source`, `breaker check in ('closed','open','half_open')`, `consecutive_failures`, `opened_at`, `next_probe_at`, `window_started_at`, `requests_in_window`, `last_success_at`, `last_error` | pk `source` |
 | `spend_daily` | AI and API spend per Topic per day, checked before calls (R8). | `workspace_id`, `topic_id`, `day`, `ai_usd_estimated`, `api_units`, `cap_usd` | unique `(topic_id, day)`; index `(workspace_id, day)` |
@@ -167,6 +168,16 @@ their emails (from `auth.users`), only for people in that workspace.
   `(post_id, observed_at)` serves newest-first reads too.
 - Sources allowed: `hn`, `rss`, `youtube`, `bluesky`, `reddit` (Google News is `rss`). A new
   source needs a migration that widens the checks.
+
+**Built in T-019** (`*_collect_job.sql`), in plain words:
+- `topic_sources` is also `collect`'s work item. It gained `status` (`ready` or `dead`),
+  `attempts`, `last_error`, `locked_until` and `locked_by`. Members can read these columns but not
+  change them.
+- `job_locks` (`job`, `holder`, `locked_until`): one row while a run holds a job. System only
+  ([ADR-025](decisions/ADR-025-job-lock-and-cron-auth.md)).
+- `cursor` holds an ISO time string: where the next search starts.
+- Functions, for jobs and operators only: `try_job_lock`, `release_job_lock`,
+  `claim_topic_sources`, `replay_topic_source`, `invoke_job`.
 | `topics`, `topic_sources`, `alert_channels` | members | members (create, edit); delete: members (PROPOSED; `[OPEN] OD-17` whether only owners may delete) |
 | `topic_weight_versions` | members | service role; re-activate via RPC (members) |
 | `topic_posts`, `ai_labels`, `scores`, `themes`, `theme_weeks`, `insights_reports`, `spend_daily` | members | service role only |
@@ -176,7 +187,7 @@ their emails (from `auth.users`), only for people in that workspace.
 | `audit_log` | owners of that workspace | service role only (append-only: no update or delete grants) |
 | `deletion_requests` | owners | insert: owners (workspace scope) or the user (account scope) |
 | `posts`, `post_engagement`, `stories` | where `exists (topic_posts tp where tp.post_id = posts.id and is_member(tp.workspace_id))` | service role only |
-| `raw_payloads`, `job_runs`, `source_state`, `feature_flags` | none from clients | service role only |
+| `raw_payloads`, `job_runs`, `source_state`, `feature_flags`, `job_locks` | none from clients | service role only |
 
 User-facing source status (REQ-045) is a `security definer` function returning only state and
 last-success time per source, no errors or payloads.

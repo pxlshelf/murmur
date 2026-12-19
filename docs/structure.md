@@ -75,5 +75,5 @@ Whether shadcn installs under `components/quartz/ui/…` exactly as `SKILL.md`'s
 | Feature flags | dotted lower case | `source.google_news_rss`, `scoring.version` |
 | Prompt versions | `<call>@<n>` | `label@3`, `explain@1` |
 | Branches | `t-###-short-name` | `t-001-app-skeleton` |
-| Env vars | SCREAMING_SNAKE; `NEXT_PUBLIC_` only for values safe in the browser | `SUPABASE_SERVICE_ROLE_KEY` (server only) |
+| Env vars | SCREAMING_SNAKE; `NEXT_PUBLIC_` only for values safe in the browser | `SUPABASE_SECRET_KEY` (server only) |
 | IDs in docs | `REQ-###`, `NFR-###`, `FEAT-###`, `T-###`, `TST-###`, `H-###`, `OD-##`, `RB-##`, `RISK-##`, `ADR-###` | |

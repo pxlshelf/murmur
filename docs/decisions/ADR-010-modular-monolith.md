@@ -32,8 +32,9 @@ Rules that keep it working:
   still passes.
 - `supabase/functions/` is left out of the Node type check (`tsconfig.json`); Deno checks it.
 - Not checked yet: `supabase functions deploy` bundling a file outside `supabase/functions/`.
-  The first real function (T-019) checks it on `murmur-dev`. If it fails, copy `core/` into
-  `_shared/` with a script before deploy.
+  `collect` (T-019) is the first real function. The **Deploy database** workflow deploys it, and
+  its first real run checks this on `murmur-dev`. If it fails, copy `core/` into `_shared/` with a
+  script before deploy. `supabase functions serve` already runs `collect` from `core/` locally.
 
 ## Consequences
 

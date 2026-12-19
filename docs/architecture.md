@@ -193,8 +193,11 @@ Intervals are hypotheses set to meet R4's 3-hour p95: worst case ≈ 60 min coll
 
 ### One run at a time, leases and retries
 
-- **Job level:** each job takes `pg_try_advisory_lock(hashtext(job_name))` at start and exits if
-  it can't. Overlapping cron runs never double-process.
+- **Job level:** each job takes a lock row in `job_locks` at start (`try_job_lock`) and exits if
+  it can't; the lock expires by itself if the run crashes. Not an advisory lock: jobs talk to the
+  database through the REST API, which can't hold one for a whole run
+  ([ADR-025](decisions/ADR-025-job-lock-and-cron-auth.md)). Overlapping cron runs never
+  double-process.
 - **Item level:** items are claimed with
   `UPDATE … SET locked_until = now() + interval '5 min', locked_by = $run
    WHERE id IN (SELECT id … WHERE status = 'ready' AND next_attempt_at <= now()
@@ -202,6 +205,9 @@ Intervals are hypotheses set to meet R4's 3-hour p95: worst case ≈ 60 min coll
   A crashed run's lease simply expires.
 - **Retries:** `next_attempt_at = now() + min(2^attempts × 30 s, 1 h) × random(0.5, 1.5)`.
   Max attempts: 6 for collection and processing, 3 for AI, 8 for delivery.
+- **Built for `collect` in T-019:** the work item is a `topic_sources` row, leased by
+  `claim_topic_sources`; the backoff rule is `core/pipeline/retry.ts`; pg_cron calls
+  `invoke_job('collect')` every 15 minutes ([development.md](development.md#scheduled-jobs)).
 - **Dead letters:** when attempts are exhausted, `status = 'dead'` with `last_error`. The operator
   view lists them; replay resets `attempts` and `status` and writes `audit_log` (REQ-112).
 - **Idempotent writes:** posts upsert on `(source, external_id)`; raw payloads on

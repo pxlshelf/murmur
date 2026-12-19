@@ -23,7 +23,10 @@ export type RawPayload = {source: SourceId; requestKey: string; fetchedAt: strin
 
 export type FetchResult = {
   payloads: RawPayload[];
-  /** Where the next run can start. Absent when this run stopped early (budget or rate limit), or the source has none (RSS). */
+  /**
+   * An ISO time: the next run's `since`. Absent when this run stopped early (budget or rate
+   * limit), or the source has none (RSS).
+   */
   cursor?: string;
   /** Set when the source said "slow down"; the breaker opens on it (architecture.md). */
   rateLimit?: {retryAfterS?: number};

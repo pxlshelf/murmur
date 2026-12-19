@@ -471,6 +471,12 @@
     // },
   },
 
+  // Per function. collect is called by pg_cron with the secret key, which isn't a JWT, so the
+  // platform's JWT check is off and the function checks the key itself.
+  "functions": {
+    "collect": {"verify_jwt": false}
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

@@ -1,0 +1,162 @@
+// The `collect` job (architecture.md "Jobs and schedules"): for each due Topic × source pair,
+// search the source, store the raw payloads, and move the pair's cursor and next time on.
+// One run at a time (job lock); each pair is leased to one run (SKIP LOCKED); a failed pair
+// backs off and becomes a dead letter after MAX_ATTEMPTS.collect tries (TST-191, TST-192).
+import type {Json} from '../database.types.ts';
+import {createHnAdapter} from '../adapters/hn/adapter.ts';
+import {createRssAdapter, feedUrl} from '../adapters/rss/adapter.ts';
+import type {Feed, FetchResult, RateBudget, RawPayload, SourceAdapter} from '../adapters/types.ts';
+import {createFlags, restFlagLoader} from '../flags.ts';
+import {redact, type Logger} from '../log.ts';
+import {restClient} from '../rest.ts';
+import {backoffMs, MAX_ATTEMPTS} from './retry.ts';
+import {restRunStore, runJob, type RunCounts} from './run.ts';
+
+/** One leased topic_sources row, with its Topic's keywords and competitors as terms. */
+export type Claimed = {
+  id: string; workspace_id: string; source: string; config: Json; cursor: Json;
+  etag: string | null; last_modified: string | null; attempts: number; terms: string[];
+};
+
+export type CollectStore = {
+  tryLock(run: string): Promise<boolean>;
+  releaseLock(run: string): Promise<void>;
+  claim(run: string, limit: number): Promise<Claimed[]>;
+  savePayloads(payloads: RawPayload[], run: string): Promise<void>;
+  /** Changes a pair only while this run still holds its lease. */
+  update(id: string, run: string, patch: Record<string, Json>): Promise<void>;
+};
+
+export type CollectDeps = {
+  store: CollectStore;
+  adapters: Record<string, SourceAdapter>;
+  googleNewsOn(workspaceId: string): Promise<boolean>;
+  runId: string;
+  log: Logger;
+  now?: () => number;
+  random?: () => number;
+};
+
+const BATCH = 20;
+const LOCK_S = 300;
+/** Stop starting pairs after this, well inside the Edge Function's 150 s limit. */
+const RUN_MS = 100_000;
+/** Minutes between collections of one pair (architecture.md: HN and RSS 60). */
+const INTERVAL_MIN: Record<string, number> = {hn: 60, rss: 60};
+/** Requests per source per run, shared by all its pairs. */
+const RUN_BUDGET: Record<string, number> = {hn: 100, rss: 100};
+/** A pair's first run looks back this far (PROPOSED). */
+const FIRST_LOOKBACK_MS = 24 * 3_600_000;
+
+const iso = (ms: number) => new Date(ms).toISOString();
+const RELEASE = {locked_until: null, locked_by: null};
+
+export async function collect(d: CollectDeps): Promise<RunCounts> {
+  const now = d.now ?? Date.now;
+  const counts: RunCounts = {items_in: 0, items_out: 0, items_failed: 0, cost_usd: 0};
+  if (!(await d.store.tryLock(d.runId))) {
+    d.log('info', 'another collect run holds the lock');
+    return counts;
+  }
+  try {
+    const started = now();
+    const signal = AbortSignal.timeout(RUN_MS + 30_000); // no request outlives the run
+    const items = await d.store.claim(d.runId, BATCH);
+    counts.items_in = items.length;
+    const left: Record<string, number> = {...RUN_BUDGET};
+    for (const item of items) {
+      if (now() - started > RUN_MS) {
+        await d.store.update(item.id, d.runId, RELEASE); // the next run takes it
+        continue;
+      }
+      const budget: RateBudget = {take: () => (left[item.source] ?? 0) > 0 && left[item.source]-- > 0};
+      try {
+        await collectOne(d, item, budget, now, signal);
+        counts.items_out++;
+      } catch (err) {
+        counts.items_failed++;
+        const attempts = item.attempts + 1;
+        const dead = attempts >= MAX_ATTEMPTS.collect;
+        const error = redact(err instanceof Error ? err.message : String(err));
+        await d.store.update(item.id, d.runId, {
+          ...RELEASE, attempts, last_error: error, status: dead ? 'dead' : 'ready',
+          next_collect_at: iso(now() + backoffMs(attempts, d.random)),
+        });
+        d.log(dead ? 'error' : 'warn', dead ? 'pair is now a dead letter' : 'pair failed, will retry', {item_id: item.id, error});
+      }
+    }
+    return counts;
+  } finally {
+    await d.store.releaseLock(d.runId);
+  }
+}
+
+async function collectOne(d: CollectDeps, item: Claimed, budget: RateBudget, now: () => number, signal: AbortSignal) {
+  const adapter = d.adapters[item.source];
+  const interval = INTERVAL_MIN[item.source];
+  if (!adapter || !interval) throw new Error(`no adapter for source ${item.source}`);
+  const next = (ms: number) => iso(now() + Math.max(ms, interval * 60_000));
+
+  let feed: Feed | undefined;
+  if (item.source === 'rss') {
+    const url = feedUrl(item.config, item.terms, await d.googleNewsOn(item.workspace_id));
+    if (!url) { // Google News while its flag is off: nothing to do until the next interval.
+      await d.store.update(item.id, d.runId, {...RELEASE, attempts: 0, last_error: null, next_collect_at: next(0)});
+      return;
+    }
+    feed = {url, etag: item.etag, lastModified: item.last_modified};
+  }
+  const since = new Date(typeof item.cursor === 'string' ? item.cursor : now() - FIRST_LOOKBACK_MS);
+  if (Number.isNaN(since.getTime())) throw new Error('cursor is not a time');
+
+  const r: FetchResult = await adapter.search({terms: item.terms, feed}, since, budget, signal);
+  if (r.payloads.length) await d.store.savePayloads(r.payloads, d.runId);
+  await d.store.update(item.id, d.runId, {
+    ...RELEASE, attempts: 0,
+    // A rate limit is the source's state, not this pair's fault: wait, but don't count it (breaker: T-024).
+    last_error: r.rateLimit ? 'rate limited' : null,
+    next_collect_at: next((r.rateLimit?.retryAfterS ?? 0) * 1000),
+    ...(r.cursor ? {cursor: r.cursor} : {}),
+    ...(r.validators ? {etag: r.validators.etag, last_modified: r.validators.lastModified} : {}),
+  });
+}
+
+async function sha256(text: string): Promise<string> {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function restCollectStore(supabaseUrl: string, secretKey: string): CollectStore {
+  const rest = restClient(supabaseUrl, secretKey);
+  const rpc = async (fn: string, body: object) => (await rest(`rpc/${fn}`, {method: 'POST', body})).json();
+  return {
+    tryLock: async (run) => (await rpc('try_job_lock', {p_job: 'collect', p_holder: run, p_ttl_s: LOCK_S})) === true,
+    releaseLock: async (run) => void (await rest('rpc/release_job_lock', {method: 'POST', body: {p_job: 'collect', p_holder: run}})),
+    claim: async (run, limit) => (await rpc('claim_topic_sources', {p_run: run, p_limit: limit, p_lease_s: LOCK_S})) as Claimed[],
+    async savePayloads(payloads, run) {
+      const rows = await Promise.all(payloads.map(async (p) => ({
+        source: p.source, request_key: p.requestKey, fetched_at: p.fetchedAt, payload: p.payload, job_run_id: run,
+        content_hash: await sha256(JSON.stringify(p.payload)),
+      })));
+      // The same response fetched twice is stored once (idempotent, architecture.md).
+      await rest('raw_payloads?on_conflict=source,request_key,content_hash', {
+        method: 'POST', body: rows, prefer: 'resolution=ignore-duplicates,return=minimal',
+      });
+    },
+    async update(id, run, patch) {
+      await rest(`topic_sources?id=eq.${encodeURIComponent(id)}&locked_by=eq.${encodeURIComponent(run)}`, {
+        method: 'PATCH', body: patch, prefer: 'return=minimal',
+      });
+    },
+  };
+}
+
+/** The whole job as the Edge Function runs it, with the real store, adapters and flags. */
+export function collectJob(supabaseUrl: string, secretKey: string): Promise<RunCounts> {
+  const flag = createFlags(restFlagLoader(supabaseUrl, secretKey));
+  const adapters = {hn: createHnAdapter(), rss: createRssAdapter()};
+  return runJob('collect', ({runId, log}) => collect({
+    store: restCollectStore(supabaseUrl, secretKey), adapters, runId, log,
+    googleNewsOn: async (ws) => (await flag('source.google_news_rss', ws))?.enabled === true,
+  }), restRunStore(supabaseUrl, secretKey));
+}

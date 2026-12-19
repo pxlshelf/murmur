@@ -26,7 +26,7 @@ re-includes only `.env.example`.
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | app (browser) | No |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | app (browser) | No (RLS protects data) |
-| `SUPABASE_SERVICE_ROLE_KEY` | server and Edge Functions only | **Yes** |
+| `SUPABASE_SECRET_KEY` | server only (`sb_secret_…`; Edge Functions get theirs automatically as `SUPABASE_SECRET_KEYS`). It goes in the `apikey` header, never as a Bearer token | **Yes** |
 | `ANTHROPIC_API_KEY` | Edge Functions only | **Yes** |
 | `RESEND_API_KEY` | Edge Functions only | **Yes** |
 | `RESEND_WEBHOOK_SECRET` | app route handler | **Yes** |
@@ -73,6 +73,42 @@ local file or an agent session** ([security.md](security.md#secrets)).
   values, not secrets). Then `npm run dev`, open http://127.0.0.1:3000, enter `a@test`, and click
   the link in Mailpit. Google sign-in isn't set up locally.
 - Recorded source responses in `tests/fixtures/`; **tests never call real APIs.**
+
+### Scheduled jobs
+
+Jobs run on a timer ([ADR-025](decisions/ADR-025-job-lock-and-cron-auth.md)), in plain words:
+- pg_cron (inside the database) calls `public.invoke_job('<job>')` on a schedule. That sends a
+  request to the job's Edge Function with the secret key, which it reads from Vault.
+- `collect` runs every 15 minutes. It takes the job lock, leases up to 20 due Topic × source
+  pairs, searches each source, stores the raw responses and sets the next time (60 minutes for HN
+  and RSS). A pair that fails waits longer each time; after 6 failures it is "dead" and stops until
+  an operator replays it: `select public.replay_topic_source('<pair id>', '<your user id>');`
+  (this writes an `audit_log` row).
+- Every run writes a `job_runs` row. The pairs' own state is on `topic_sources` (`status`,
+  `attempts`, `last_error`, `next_collect_at`).
+
+**Locally:** the seed adds a Topic "Supabase" in Workspace A with HN, the Supabase blog feed and
+Google News. Cron works once Vault has its two secrets. Run this once after each `db reset` (the
+key is the stack's fixed demo key):
+
+```bash
+KEY=$(npx supabase status -o env | grep '^SECRET_KEY=' | cut -d'"' -f2)
+docker exec $(docker ps --format '{{.Names}}' | grep supabase_db) psql -U postgres -c \
+  "select vault.create_secret('http://api.supabase.internal:8000', 'project_url'); select vault.create_secret('$KEY', 'secret_key');"
+```
+
+To run collect now instead of waiting: `select public.invoke_job('collect');` in the local SQL
+editor (Studio, http://127.0.0.1:54323). This calls the live HN API and feeds.
+
+**murmur-dev (founder, once):**
+1. GitHub → Settings → Secrets and variables → Actions: add `SUPABASE_ACCESS_TOKEN`, a token
+   from https://supabase.com/dashboard/account/tokens. Never paste it into a chat.
+2. Run **Deploy database** (dry run, then real). It applies the migrations, then deploys the Edge
+   Functions.
+3. In the murmur-dev SQL editor, add the two Vault secrets: `project_url` =
+   `https://qqnceukkrfngmmypmafz.supabase.co`, and `secret_key` = the secret key from Settings →
+   API Keys. Type the key into the editor yourself; never into a chat or a file:
+   `select vault.create_secret('<project url>', 'project_url'); select vault.create_secret('<secret key>', 'secret_key');`
 
 ### Sign-in setup
 

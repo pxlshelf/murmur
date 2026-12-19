@@ -24,3 +24,13 @@ update public.workspaces set name = 'Workspace B' where created_by = '00000000-0
 
 insert into public.workspace_members (workspace_id, user_id, role)
 select id, '00000000-0000-0000-0000-00000000000c', 'member' from public.workspaces where name = 'Workspace A';
+
+-- One Topic in Workspace A with every source collect knows, so the local schedule has work
+-- (T-019). Collecting calls the live HN API and feeds, and only once Vault has project_url and
+-- secret_key (development.md "Scheduled jobs").
+insert into public.topics (workspace_id, kind, name, keywords, competitors)
+select id, 'brand', 'Supabase', '{supabase}', '{neon}' from public.workspaces where name = 'Workspace A';
+insert into public.topic_sources (workspace_id, topic_id, source, config)
+select t.workspace_id, t.id, s.source, s.config::jsonb
+from public.topics t, (values ('hn', '{}'), ('rss', '{"url": "https://supabase.com/rss.xml"}'), ('rss', '{"google_news": true}')) as s (source, config)
+where t.name = 'Supabase';

@@ -57,6 +57,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"job_locks": {
+                  Row: {
+                    "holder": string,"job": string,"locked_until": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "holder": string,"job": string,"locked_until": string
+                  }
+                  Update: {
+                    "holder"?: string,"job"?: string,"locked_until"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"job_runs": {
                   Row: {
                     "correlation_id": string,"cost_usd": number,"created_at": string,"error": string | null,"finished_at": string | null,"id": string,"items_failed": number,"items_in": number,"items_out": number,"job": string,"source": string | null,"started_at": string,"status": string,"topic_id": string | null
@@ -199,14 +213,14 @@ isOneToOne: false
                   ]
                 },"topic_sources": {
                   Row: {
-                    "config": NonNullable<Json>,"config_hash": string,"created_at": string,"cursor": Json | null,"enabled": boolean,"etag": string | null,"id": string,"last_modified": string | null,"next_collect_at": string,"source": string,"topic_id": string,"workspace_id": string
+                    "attempts": number,"config": NonNullable<Json>,"config_hash": string,"created_at": string,"cursor": Json | null,"enabled": boolean,"etag": string | null,"id": string,"last_error": string | null,"last_modified": string | null,"locked_by": string | null,"locked_until": string | null,"next_collect_at": string,"source": string,"status": string,"topic_id": string,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "config"?: NonNullable<Json>,"config_hash"?: never,"created_at"?: string,"cursor"?: Json | null,"enabled"?: boolean,"etag"?: string | null,"id"?: string,"last_modified"?: string | null,"next_collect_at"?: string,"source": string,"topic_id": string,"workspace_id": string
+                    "attempts"?: number,"config"?: NonNullable<Json>,"config_hash"?: never,"created_at"?: string,"cursor"?: Json | null,"enabled"?: boolean,"etag"?: string | null,"id"?: string,"last_error"?: string | null,"last_modified"?: string | null,"locked_by"?: string | null,"locked_until"?: string | null,"next_collect_at"?: string,"source": string,"status"?: string,"topic_id": string,"workspace_id": string
                   }
                   Update: {
-                    "config"?: NonNullable<Json>,"config_hash"?: never,"created_at"?: string,"cursor"?: Json | null,"enabled"?: boolean,"etag"?: string | null,"id"?: string,"last_modified"?: string | null,"next_collect_at"?: string,"source"?: string,"topic_id"?: string,"workspace_id"?: string
+                    "attempts"?: number,"config"?: NonNullable<Json>,"config_hash"?: never,"created_at"?: string,"cursor"?: Json | null,"enabled"?: boolean,"etag"?: string | null,"id"?: string,"last_error"?: string | null,"last_modified"?: string | null,"locked_by"?: string | null,"locked_until"?: string | null,"next_collect_at"?: string,"source"?: string,"status"?: string,"topic_id"?: string,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -300,17 +314,34 @@ isOneToOne: false
             "accept_invite":
 { Args: { "invite_token": string }; Returns: string
                            },
+"claim_topic_sources":
+{ Args: { "p_lease_s": number,"p_limit": number,"p_run": string }; Returns: {
+              "attempts": number,"config": Json,"cursor": Json,"etag": string,"id": string,"last_modified": string,"source": string,"terms": (string)[],"workspace_id": string
+            }[]
+                           },
 "invite_member":
 { Args: { "invitee_email": string,"invitee_role"?: string,"ws": string }; Returns: string
+                           },
+"invoke_job":
+{ Args: { "p_job": string }; Returns: number
                            },
 "is_member":
 { Args: { "min_role"?: string,"ws": string }; Returns: boolean
                            },
+"release_job_lock":
+{ Args: { "p_holder": string,"p_job": string }; Returns: undefined
+                           },
 "remove_member":
 { Args: { "target": string,"ws": string }; Returns: undefined
                            },
+"replay_topic_source":
+{ Args: { "p_actor": string,"p_id": string }; Returns: undefined
+                           },
 "set_member_role":
 { Args: { "new_role": string,"target": string,"ws": string }; Returns: undefined
+                           },
+"try_job_lock":
+{ Args: { "p_holder": string,"p_job": string,"p_ttl_s": number }; Returns: boolean
                            },
 "workspace_people":
 { Args: { "ws": string }; Returns: {
