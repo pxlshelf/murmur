@@ -25,9 +25,11 @@ records how `core/` is shared between Node and Deno (direct import or a build st
 Rules that keep it working:
 - A `core/` file that Edge Functions use takes only web APIs (`fetch`, `AbortSignal`, `URL`), no
   `node:` modules and no npm packages.
-- Deno needs the `.ts` ending on relative imports. `core/http/client.ts` imports nothing, so this
-  doesn't matter yet. The first time a shared `core/` file imports another one, write the import
-  with `.ts` and turn on `allowImportingTsExtensions` in `tsconfig.json`.
+- Deno needs the `.ts` ending on relative imports, so `core/` files that Edge Functions use write
+  their imports with `.ts` (for example `from '../../http/client.ts'`). `allowImportingTsExtensions`
+  is on in `tsconfig.json` since T-017. Checked: `supabase functions serve` loaded
+  `core/adapters/hn/adapter.ts`, which imports `core/http/client.ts` this way, and `npm run build`
+  still passes.
 - `supabase/functions/` is left out of the Node type check (`tsconfig.json`); Deno checks it.
 - Not checked yet: `supabase functions deploy` bundling a file outside `supabase/functions/`.
   The first real function (T-019) checks it on `murmur-dev`. If it fails, copy `core/` into

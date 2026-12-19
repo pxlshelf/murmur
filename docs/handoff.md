@@ -150,9 +150,10 @@ session** (AGENTS.md rule 12).
 
 ## Next task
 
-**T-016 is built** (PR open). After the founder says merge: run **Deploy database** (dry run
-first, then real) so `murmur-dev` gets the content tables. Then **T-017: Adapter interface and HN
-adapter**. Full row in [roadmap.md](roadmap.md#phase-2-tasks).
+**T-017 is built** (PR open): the adapter interface (`core/adapters/types.ts`), the HN adapter
+(`core/adapters/hn/adapter.ts`) and its contract tests on recorded fixtures (`tests/contract/hn/`).
+After the founder says merge, next is **T-018: RSS adapter**. Full row in
+[roadmap.md](roadmap.md#phase-2-tasks). No database change, so no deploy.
 
 T-013 (health and operator alerts) is **skipped for now**: it waits for a Slack webhook. T-028
 (Sign in with Claude) is **paused**: branch `t-028-claude-sign-in`, PR #16 closed.
@@ -162,14 +163,17 @@ dropped a connection ("Connection terminated unexpectedly") right after a reset.
 it was never captured. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
-Exact prompt to start T-017:
+Exact prompt to start T-018:
 
 ```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-017 row in docs/roadmap.md, the
-source adapters part of docs/architecture.md and the Hacker News part of docs/integrations.md.
-Branch t-017-hn-adapter from main. All network calls go through http() in core/http/client.ts.
-Contract tests use recorded fixtures, never the live API. Run npm run verify, update the docs in
-plain words, and open one PR.
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-018 row in docs/roadmap.md, the
+source adapters part of docs/architecture.md and the RSS part of docs/integrations.md. Follow the
+HN adapter (core/adapters/hn/) and its contract tests (tests/contract/hn/) as the pattern.
+Branch t-018-rss-adapter from main. All network calls go through http() in core/http/client.ts;
+core/ imports keep their .ts ending (ADR-010). Contract tests use recorded fixtures, never the
+live feeds, and include 304 → no rows. OD-19 (Google News RSS) is still open: build it behind the
+source.google_news_rss flag, off by default. Run npm run verify, update the docs in plain words,
+and open one PR.
 ```
 
 ## Verification commands
@@ -218,7 +222,7 @@ No blockers. These need checking before the task named:
 |---|---|
 | That `db reset` loads a seed file (none exists yet) | T-007 |
 | Free log retention; what keeps a Free project awake | Phase 2 |
-| HN Algolia rate limit and error shapes | T-017 |
+| HN Algolia rate limit and 429/5xx shapes (no rate-limit headers seen; search and fields CONFIRMED in T-017) | T-019 (watch real runs) |
 | Bluesky search API; Reddit terms; YouTube error shapes | Phase 4 planning |
 | GDPR and ICO texts (fetch failed) | Before the Phase 4 beta ([privacy.md](privacy.md)) |
 
@@ -255,3 +259,4 @@ No blockers. These need checking before the task named:
 | 2026-12-19 | T-028 (paused) | Built Continue with Claude (Supabase custom OIDC `custom:claude`), then the founder paused other sign-in methods. PR #16 closed, branch kept | T-013 |
 | 2026-12-19 | T-015 | `core/http/client.ts`: `http()` with a required timeout, opt-in retries (jitter, Retry-After up to 30 s), `onAttempt` for the breaker; lint bans bare `fetch`; health, flags and run store moved onto it. Edge Functions import `core/` directly via `_shared/` (checked with `functions serve`; deploy not yet). T-013 skipped (no Slack yet) | T-016 |
 | 2026-12-19 | T-016 | `*_content_schema.sql`: 8 tables with RLS (topics and sources for members; posts, engagement and stories readable through a visible topic post; raw payloads and source state system-only). RLS suite now 14 tables (plan 136), proven to fail with a loosened posts policy; TST-110 passes | T-017 |
+| 2026-12-19 | T-017 | `SourceAdapter` types; HN adapter (Algolia search and engagement, Firebase for deletions; HTML turned into plain text; ids checked as numbers); 11 contract tests on recorded fixtures (proven to fail when text stripping breaks); Algolia facts confirmed by recorded responses; `.ts` imports in `core/` with `allowImportingTsExtensions`, loaded by `functions serve` | T-018 |

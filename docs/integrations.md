@@ -14,14 +14,14 @@ and [ADR-011](decisions/ADR-011-source-adapter-interface.md).
 
 | Item | Fact | Status |
 |---|---|---|
-| API for keyword search | Algolia HN Search API, `https://hn.algolia.com/api` (endpoints `search`, `search_by_date`). | UNVERIFIED: the docs page renders client-side and the fetch returned only its title. |
+| API for keyword search | Algolia HN Search API, `https://hn.algolia.com/api/v1/`. `search_by_date?query=…&tags=(story,comment)&numericFilters=created_at_i>=<unix s>&hitsPerPage=100&page=N` gives newest first, with `nbPages` for paging. `search?filters=objectID:1 OR objectID:2` gets known items. Bad input answers 400. The server turns on `advancedSyntax` by itself (it shows in the response's `params`), so quoted phrases and `-word` work. | CONFIRMED by recorded responses (2026-12-19). The docs page still renders client-side only, so there is no written source. |
 | Rate limit | The pitch says 10,000 requests an hour. | PROPOSED, UNVERIFIED |
 | Official item API | `https://hacker-news.firebaseio.com/v0/`, with `/v0/item/<id>`, `/v0/updates`, `/v0/topstories` and others. The README says "There is currently no rate limit." Source: https://github.com/HackerNews/API | CONFIRMED |
-| Auth | None needed for either API. | CONFIRMED for the Firebase API (same README). UNVERIFIED for Algolia. |
+| Auth | None needed for either API. | CONFIRMED: the Firebase README, and Algolia answered without a key (2026-12-19). |
 | Approval or contract | None known. | ASSUMED |
-| Engagement data | `points` and `num_comments` (Algolia) or `score` and `descendants` (Firebase). | ASSUMED: field names to confirm against recorded fixtures in T-017. |
-| Outage or rate-limit response | Unknown. Treat any 429, 5xx, timeout or non-JSON body as a failure for the breaker. | UNVERIFIED |
-| Mapping | `external_id` = HN item id. `canonical_url` = the story URL, or the HN item URL for Ask/Show HN. Reach = points + comments. | PROPOSED by this doc |
+| Engagement data | Algolia: `points` and `num_comments` on stories; both are `null` on comments. Firebase: `score` and `descendants`. A Firebase item that is gone returns `null`; a killed one has `"dead": true`; a deleted one has `"deleted": true` (README). | CONFIRMED by recorded responses (2026-12-19); `deleted` from the README only. |
+| Outage or rate-limit response | Unknown. Responses carry no rate-limit headers. The adapter treats 429 as "slow down" (with `Retry-After` if sent) and any 5xx, timeout, non-JSON body or changed shape as a failure. | UNVERIFIED (never seen; the contract tests use made-up 429 and 5xx answers) |
+| Mapping | `external_id` = HN item id. `canonical_url` = the story URL, or `https://news.ycombinator.com/item?id=<id>` for text posts and comments. Body = the HTML turned into plain text. `points` → likes, `num_comments` → comments. Dead and missing items count as deleted. | BUILT in T-017 (`core/adapters/hn/adapter.ts`) |
 
 Use for client hunting: the monthly "Who is hiring" and "Freelancer? Seeking freelancer?" threads
 (PROPOSED by the pitch).
