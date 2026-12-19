@@ -150,14 +150,15 @@ session** (AGENTS.md rule 12).
 
 ## Next task
 
-**T-018 is built** (PR open): the RSS and Atom adapter (`core/adapters/rss/adapter.ts`) with
+**T-018 is done** (PR #21 merged): the RSS and Atom adapter (`core/adapters/rss/adapter.ts`) with
 conditional requests, `feedUrl()` for checking a `topic_sources` config, shared helpers in
 `core/adapters/shared.ts`, and contract tests on recorded feeds (`tests/contract/rss/`). After the
 founder says merge, next is **T-019: Job runner and `collect`**. Full row in
 [roadmap.md](roadmap.md#phase-2-tasks). No database change, so no deploy.
 
-**Founder decision needed: OD-19** (Google News RSS). Its feeds forbid non-personal use, so the
-recommendation is now "no". The flag `source.google_news_rss` stays off (no row = off).
+**OD-19 decided:** Google News RSS is on while Murmur is in personal use (flag
+`source.google_news_rss`, set by migration `20261219182042_google_news_flag.sql`). Turn it off or
+remove it before the first beta workspace: that is now a Phase 4 dependency.
 
 T-013 (health and operator alerts) is **skipped for now**: it waits for a Slack webhook. T-028
 (Sign in with Claude) is **paused**: branch `t-028-claude-sign-in`, PR #16 closed.
@@ -216,7 +217,7 @@ The founder decides each. Every `[OPEN]` in the docs points to one of these.
 | OD-16 | Branch protection on a private Free GitHub repo | **Closed (T-005, 2026-12-18): doesn't apply.** The repo is public; protection on `main` is on | Public repos get it on Free | Reopen only if the repo goes private |
 | OD-17 | Who may delete a Topic | **Any member** (owners can restore from audit) | Small teams; Topics are shared work | Owners only |
 | OD-18 | Where Quartz's Sidebar comes from | **Not in the registry (checked in T-001). Keep the layer-3 `AppShell` stand-in without a sidebar; add navigation in layer 3 when Phase 2 screens need it, and report the gap upstream** | `SKILL.md`'s page shell names Sidebar, but its component list doesn't | Use shadcn's own sidebar themed by Quartz tokens (risk: not Quartz-reviewed) |
-| OD-19 | Use Google News RSS at all | **No: publisher RSS feeds only** (changed in T-018). The code is built behind `source.google_news_rss`, which stays off | Every Google News feed says it is "solely" for "a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited" (recorded 2026-12-19) | Turn the flag on anyway and accept the terms risk; or ask Google for permission |
+| OD-19 | Use Google News RSS at all | **Decided (founder, 2026-12-19): yes while Murmur is in personal use, remove later.** Flag `source.google_news_rss` is on by migration `20261219182042_google_news_flag.sql` | Every Google News feed says it is "solely" for "a personal feed reader for personal, non-commercial use", so it must go off before the first beta workspace (a Phase 4 dependency) | Publisher RSS feeds only |
 | OD-20 | Toolchain details: schema library, test runners, exact Supabase CLI commands | **Decide in T-001 to T-004** (Vitest decided in T-002; ASSUMED zod, Playwright) and record in development.md | Small, reversible choices best made with the code | Decide now without the code |
 
 ## Blockers and unverified facts
@@ -266,3 +267,4 @@ No blockers. These need checking before the task named:
 | 2026-12-19 | T-016 | `*_content_schema.sql`: 8 tables with RLS (topics and sources for members; posts, engagement and stories readable through a visible topic post; raw payloads and source state system-only). RLS suite now 14 tables (plan 136), proven to fail with a loosened posts policy; TST-110 passes | T-017 |
 | 2026-12-19 | T-017 | `SourceAdapter` types; HN adapter (Algolia search and engagement, Firebase for deletions; HTML turned into plain text; ids checked as numbers); 11 contract tests on recorded fixtures (proven to fail when text stripping breaks); Algolia facts confirmed by recorded responses; `.ts` imports in `core/` with `allowImportingTsExtensions`, loaded by `functions serve` | T-018 |
 | 2026-12-19 | T-018 | RSS 2.0, RSS 1.0 and Atom adapter (regex reader, no XML library; summary only; http(s) links only); conditional GET (real 304s seen from two feeds); `feedUrl()` checks config (no private hosts; Google News only with the flag); shared helpers moved to `core/adapters/shared.ts`; 14 RSS contract tests (proven to fail when ETag or link checks break). Found: Google News feeds forbid non-personal use, so OD-19 now recommends no | T-019 |
+| 2026-12-19 | OD-19 | Founder: Google News on for personal use, removed later. Migration turns `source.google_news_rss` on; turning it off is a Phase 4 dependency | T-019 |

@@ -124,7 +124,8 @@ proves it.
 - **Requirements:** REQ-011, REQ-022, REQ-023, REQ-024, REQ-050, REQ-051, REQ-052, REQ-053,
   REQ-054, REQ-055, REQ-060, REQ-070, REQ-071, REQ-072, REQ-073, NFR-002, NFR-005, NFR-016.
 - **Dependencies:** Phase 3 exit; upgrade ADRs accepted; Resend domain verified; privacy notice
-  reviewed ([privacy.md](privacy.md)).
+  reviewed ([privacy.md](privacy.md)); Google News RSS turned off or removed (OD-19: its feeds
+  allow personal, non-commercial use only).
 - **Risks:** RISK-01, RISK-02, RISK-04, RISK-07, RISK-13.
 - **Exit gate and evidence:** DRILL-01 passed and logged; 4 weeks of beta with R1–R9 SLIs
   reported weekly; the gate hypotheses measured (H-002 to H-005 in [validation.md](validation.md));
