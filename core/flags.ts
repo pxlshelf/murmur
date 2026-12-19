@@ -1,8 +1,8 @@
 // Feature flags (REQ-115, docs/releases.md#feature-flags). Reads every flag in one call and keeps
 // them for ttlMs, so a flip reaches a running server within that time and the next job run at once
 // (a job creates its own reader). A flag with no row returns null: the caller decides what "unset" means.
-import type {Json} from './database.types';
-import {http} from './http/client';
+import type {Json} from './database.types.ts';
+import {restClient} from './rest.ts';
 
 export type FlagRow = {key: string; workspace_id: string | null; enabled: boolean; value: Json};
 export type Flag = {enabled: boolean; value: Json};
@@ -22,13 +22,7 @@ export function createFlags(load: () => Promise<FlagRow[]>, ttlMs = 30_000, now 
 }
 
 // shortcut: loads all flags at once; fine for tens of rows, page or filter if it grows past ~1000.
-export function restFlagLoader(supabaseUrl: string, serviceRoleKey: string): () => Promise<FlagRow[]> {
-  return async () => {
-    const res = await http(`${supabaseUrl}/rest/v1/feature_flags?select=key,workspace_id,enabled,value`, {
-      headers: {apikey: serviceRoleKey, authorization: `Bearer ${serviceRoleKey}`},
-      timeoutMs: 10_000,
-    });
-    if (!res.ok) throw new Error(`feature_flags read failed: ${res.status} ${await res.text()}`);
-    return (await res.json()) as FlagRow[];
-  };
+export function restFlagLoader(supabaseUrl: string, secretKey: string): () => Promise<FlagRow[]> {
+  const rest = restClient(supabaseUrl, secretKey);
+  return async () => (await (await rest('feature_flags?select=key,workspace_id,enabled,value')).json()) as FlagRow[];
 }

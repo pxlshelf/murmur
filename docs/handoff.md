@@ -150,11 +150,18 @@ session** (AGENTS.md rule 12).
 
 ## Next task
 
-**T-018 is done** (PR #21 merged): the RSS and Atom adapter (`core/adapters/rss/adapter.ts`) with
-conditional requests, `feedUrl()` for checking a `topic_sources` config, shared helpers in
-`core/adapters/shared.ts`, and contract tests on recorded feeds (`tests/contract/rss/`). After the
-founder says merge, next is **T-019: Job runner and `collect`**. Full row in
-[roadmap.md](roadmap.md#phase-2-tasks). No database change, so no deploy.
+**T-019 is built** (PR open): the `collect` job. pg_cron calls it every 15 minutes; it takes a
+job lock, leases due Topic × source pairs, searches HN and RSS, stores raw payloads and backs off
+failed pairs until they are dead letters. Locally, cron ran it and HN, the Supabase blog and
+Google News were collected. [ADR-025](decisions/ADR-025-job-lock-and-cron-auth.md) (job lock as a
+row; cron auth) is Proposed for the founder.
+
+**Founder steps after merge** (one at a time, development.md "Scheduled jobs"): add the
+`SUPABASE_ACCESS_TOKEN` GitHub secret; run **Deploy database** (dry run, then real; it now also
+deploys Edge Functions); add the two Vault secrets in murmur-dev's SQL editor. The first deploy
+also checks that the function bundles `core/` (ADR-010).
+
+Then **T-020: Normalise**. Full row in [roadmap.md](roadmap.md#phase-2-tasks).
 
 **OD-19 decided:** Google News RSS is on while Murmur is in personal use (flag
 `source.google_news_rss`, set by migration `20261219182042_google_news_flag.sql`). Turn it off or
@@ -168,18 +175,16 @@ dropped a connection ("Connection terminated unexpectedly") right after a reset.
 it was never captured. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
-Exact prompt to start T-019:
+Exact prompt to start T-020:
 
 ```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-019 row in docs/roadmap.md, the
-pipeline and jobs parts of docs/architecture.md, ADR-010 (how core/ is shared with Edge
-Functions) and docs/data-model.md for topic_sources, raw_payloads and posts. Branch
-t-019-collect from main. Build the collect job on the adapters in core/adapters/ (HN and RSS),
-using runJob from core/pipeline/run.ts. Read the source.google_news_rss flag per workspace and
-pass it to feedUrl(); store FetchResult.validators on topic_sources. Check that
-`supabase functions deploy` bundles core/ (ADR-010 says this is unchecked); deploy only to
-murmur-dev and only with the founder's go-ahead. Every network call goes through http(). Run
-npm run verify, update the docs in plain words, and open one PR.
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-020 row in docs/roadmap.md, the
+pipeline part of docs/architecture.md (item states, leases, retries, idempotent writes) and the
+posts and raw_payloads parts of docs/data-model.md. Branch t-020-normalise from main. Build the
+process job's normalise stage on core/pipeline/collect.ts's pattern: job lock, leased items,
+backoff from core/pipeline/retry.ts, dead letters, a job_runs row per run. Use each adapter's
+normalise(); upsert posts on (source, external_id) and engagement snapshots idempotently (TST-190).
+Run npm run verify, update the docs in plain words, and open one PR.
 ```
 
 ## Verification commands
@@ -268,3 +273,4 @@ No blockers. These need checking before the task named:
 | 2026-12-19 | T-017 | `SourceAdapter` types; HN adapter (Algolia search and engagement, Firebase for deletions; HTML turned into plain text; ids checked as numbers); 11 contract tests on recorded fixtures (proven to fail when text stripping breaks); Algolia facts confirmed by recorded responses; `.ts` imports in `core/` with `allowImportingTsExtensions`, loaded by `functions serve` | T-018 |
 | 2026-12-19 | T-018 | RSS 2.0, RSS 1.0 and Atom adapter (regex reader, no XML library; summary only; http(s) links only); conditional GET (real 304s seen from two feeds); `feedUrl()` checks config (no private hosts; Google News only with the flag); shared helpers moved to `core/adapters/shared.ts`; 14 RSS contract tests (proven to fail when ETag or link checks break). Found: Google News feeds forbid non-personal use, so OD-19 now recommends no | T-019 |
 | 2026-12-19 | OD-19 | Founder: Google News on for personal use, removed later. Migration turns `source.google_news_rss` on; turning it off is a Phase 4 dependency | T-019 |
+| 2026-12-20 | T-019 | `collect`: migration (topic_sources work-item columns, `job_locks`, claim/lock/replay/invoke functions, pg_cron every 15 min), `core/pipeline/collect.ts` + `retry.ts`, `core/rest.ts` (secret key in `apikey` only), Edge Function `collect` (checks the key itself), Deploy database now deploys functions too. 9 unit + 2 local-DB tests, 14 pgTAP checks; RLS suite 15 tables (plan 144). Locally: cron fired every 15 min, collect stored HN, blog and Google News payloads; a wrong key gets 401. ADR-025 Proposed | T-020 |

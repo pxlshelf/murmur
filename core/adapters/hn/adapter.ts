@@ -121,7 +121,7 @@ export function createHnAdapter(opts: HnOptions = {}): SourceAdapter {
           for (const h of r.page.hits) if (h.created_at_i > newest) newest = h.created_at_i;
         }
       }
-      return {payloads, cursor: String(newest)};
+      return {payloads, cursor: new Date(newest * 1000).toISOString()};
     },
 
     async refreshEngagement(ids, signal) {

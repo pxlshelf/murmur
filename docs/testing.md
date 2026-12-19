@@ -64,8 +64,8 @@ Test IDs trace to requirements ([prd.md](prd.md)) and features ([features.md](fe
 | TST-170 | Deletion: after a workspace, account or Topic deletion, verification counts are 0 in every tenant table; audit row written; source deletion purges text within 24 h | REQ-071, REQ-072 | 4 |
 | TST-180 | Weight learning: no move below the minimum sample; step ≤ 2 points; weights within 0–40 and sum to 100; revert restores the previous version | REQ-060 | 4 |
 | TST-190 | Idempotent stages: run each stage twice on the same input; the second run changes nothing | REQ-025–027 | 2 |
-| TST-191 | Concurrency: two runs of a job at once process disjoint items; advisory lock lets only one job-level run proceed | Architecture | 2 |
-| TST-192 | Retries: fake clock; backoff grows with jitter; exhausted attempts → `dead`; replay resets and logs to `audit_log` | REQ-112 | 2 |
+| TST-191 | Concurrency: two runs of a job at once process disjoint items; the job lock lets only one job-level run proceed. Built for `collect` (T-019): `supabase/tests/collect.test.sql` and `core/pipeline/collect.db.test.ts` | Architecture | 2 |
+| TST-192 | Retries: fake clock; backoff grows with jitter; exhausted attempts → `dead`; replay resets and logs to `audit_log`. Built for `collect` (T-019): `core/pipeline/collect.test.ts` and `supabase/tests/collect.test.sql` | REQ-112 | 2 |
 | TST-193 | Replay: replaying normalise over a range reproduces the same posts; replaying score writes new rows and keeps history | REQ-025 | 2 |
 | TST-194 | Feature flag flip changes job behaviour on the next run without a deploy. **Built in T-012:** `core/flags.test.ts` flips a flag in the local table between two runs of a fake job | REQ-115 | 1 |
 | TST-195 | Gate rules: phrases, case, word boundaries, excludes, competitors | REQ-028 | 2 |

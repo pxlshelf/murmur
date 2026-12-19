@@ -5,7 +5,7 @@ import { findLeaks, serverEnvNames } from "./check-client-bundle.mjs";
 describe("TST-150 client bundle check", () => {
   it("treats every .env.example name without NEXT_PUBLIC_ as server-only", () => {
     const names = serverEnvNames(readFileSync(".env.example", "utf8"));
-    expect(names).toContain("SUPABASE_SERVICE_ROLE_KEY");
+    expect(names).toContain("SUPABASE_SECRET_KEY");
     expect(names).toContain("ANTHROPIC_API_KEY");
     expect(names.some((name) => name.startsWith("NEXT_PUBLIC_"))).toBe(false);
   });

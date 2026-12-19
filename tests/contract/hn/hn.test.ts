@@ -49,7 +49,7 @@ describe('HN adapter (TST-100)', () => {
       query: 'supabase', tags: '(story,comment)', numericFilters: 'created_at_i>=1797292800', page: '0',
     });
     expect(r.payloads).toHaveLength(1);
-    expect(r.cursor).toBe('1797695616'); // the newest hit
+    expect(r.cursor).toBe('2026-12-19T15:53:36.000Z'); // the newest hit
     const posts = hn.normalise(r.payloads[0]);
     expect(posts.map((p) => p.externalId)).toEqual(['50964558', '50943180', '50926763', '50966256']);
 
@@ -70,7 +70,7 @@ describe('HN adapter (TST-100)', () => {
     const {hn} = await serve((_u, res) => json(res, fixture('search-empty.json')));
     const r = await hn.search({terms: ['zzqqxxnotaword123']}, SINCE, budget(10), never);
     expect(hn.normalise(r.payloads[0])).toEqual([]);
-    expect(r.cursor).toBe('1797292800');
+    expect(r.cursor).toBe(SINCE.toISOString());
   });
 
   it('pages until nbPages, and stops at the rate budget without a cursor', async () => {

@@ -8,7 +8,7 @@
 -- rows linked only to A's or only to B's topic.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(136);
+select plan(144);
 
 select set_config('t.a', (select id::text from public.workspaces where name = 'Workspace A'), true);
 select set_config('t.b', (select id::text from public.workspaces where name = 'Workspace B'), true);
@@ -28,6 +28,7 @@ values (current_setting('t.a')::uuid, 'a0000000-0000-0000-0000-000000000001', 'h
        (current_setting('t.b')::uuid, 'b0000000-0000-0000-0000-000000000001', 'hn');
 insert into public.raw_payloads (source, request_key, content_hash, payload) values ('hn', 'rls', 'h', '{}');
 insert into public.source_state (source) values ('hn');
+insert into public.job_locks (job, holder, locked_until) values ('rls', gen_random_uuid(), now());
 insert into public.posts (id, source, external_id)
 values ('a0000000-0000-0000-0000-000000000002', 'hn', 'rls-a'), ('b0000000-0000-0000-0000-000000000002', 'hn', 'rls-b');
 insert into public.stories (id, first_post_id)
@@ -61,7 +62,8 @@ insert into rls_tables values
     'post_id = ''b0000000-0000-0000-0000-000000000002''', 'likes = likes + 1'),
   ('stories', 'id = ''a0000000-0000-0000-0000-000000000003''', 'id = ''b0000000-0000-0000-0000-000000000003''', 'title = ''x'''),
   ('raw_payloads', null, 'true', 'request_key = ''x'''),
-  ('source_state', null, 'true', 'breaker = ''open''');
+  ('source_state', null, 'true', 'breaker = ''open'''),
+  ('job_locks', null, 'true', 'locked_until = now()');
 
 -- Runs one statement as a user (a uuid) or signed out (null). Returns the rows it touched,
 -- or -1 when Postgres refused it (permission denied, an RLS check, or a key into another workspace).
