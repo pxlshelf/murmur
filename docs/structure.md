@@ -38,7 +38,7 @@ Module rules: [architecture.md](architecture.md#modules).
 │   ├── config.jsonc              # CLI config (CLI 3 writes .jsonc, T-004)
 │   ├── migrations/               # SQL migrations (expand / migrate / contract)
 │   ├── seed.sql                  # fake workspaces, Topics, canary
-│   └── functions/                # Edge Function entry points (thin) + _shared/ (re-exports core/, ADR-010)
+│   └── functions/                # Edge Function entry points (thin; import core/ directly, ADR-010) + _shared/job.ts
 ├── tests/
 │   ├── rls/, migrations/, contract/<source>/, pipeline/, failure/, ui/, eval/
 │   └── fixtures/                 # recorded source responses

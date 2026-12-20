@@ -471,10 +471,11 @@
     // },
   },
 
-  // Per function. collect is called by pg_cron with the secret key, which isn't a JWT, so the
-  // platform's JWT check is off and the function checks the key itself.
+  // Per function. Jobs are called by pg_cron with the secret key, which isn't a JWT, so the
+  // platform's JWT check is off and each job checks the key itself (_shared/job.ts).
   "functions": {
-    "collect": {"verify_jwt": false}
+    "collect": {"verify_jwt": false},
+    "process": {"verify_jwt": false}
   },
 
   "analytics": {

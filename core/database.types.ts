@@ -319,6 +319,9 @@ isOneToOne: false
               "attempts": number,"config": Json,"cursor": Json,"etag": string,"id": string,"last_modified": string,"source": string,"terms": (string)[],"workspace_id": string
             }[]
                            },
+"dedupe_posts":
+{ Args: { "p_limit": number }; Returns: number
+                           },
 "invite_member":
 { Args: { "invitee_email": string,"invitee_role"?: string,"ws": string }; Returns: string
                            },

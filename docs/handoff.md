@@ -163,7 +163,9 @@ also checks that the function bundles `core/` (ADR-010).
 
 **T-020 is done** (normalise inside `collect`,
 [ADR-026](decisions/ADR-026-normalise-in-collect.md)): each response is stored and turned into
-posts in one transaction (`store_fetch`). Next is **T-021: Dedupe and stories**. Full row in
+posts in one transaction (`store_fetch`). **T-021 is done:** the `process` job (every 5 minutes)
+dedupes posts into stories with `dedupe_posts`. Locally, collect stored 977 posts and process gave
+500 of them stories in one run. Next is **T-022: Relevance gate**. Full row in
 [roadmap.md](roadmap.md#phase-2-tasks).
 
 **OD-19 decided:** Google News RSS is on while Murmur is in personal use (flag
@@ -175,20 +177,21 @@ T-013 (health and operator alerts) is **skipped for now**: it waits for a Slack 
 
 **Known flaky (local only):** twice, `verify` failed 2 unit tests, and twice the local database
 dropped a connection ("Connection terminated unexpectedly") right after a reset. Reruns passed;
-it was never captured. If `verify` fails, rerun it and save the output
+it was never captured. Pinned down on 2026-12-20: `scripts/test-new-migrations.sh` failed twice
+at `migration up` with "Connection terminated unexpectedly" right after its `db reset`, and
+passed on the third try. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
-Exact prompt to start T-021:
+Exact prompt to start T-022:
 
 ```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-021 row in docs/roadmap.md, the
-pipeline part of docs/architecture.md (item states, leases, retries, idempotent writes), ADR-025,
-ADR-026 and the posts and stories parts of docs/data-model.md. Branch t-021-dedupe from main.
-Build the process job (dedupe and stories) on core/pipeline/collect.ts's pattern: pg_cron every
-5 min, job lock, posts leased with SKIP LOCKED (stage normalised → deduped), backoff from
-core/pipeline/retry.ts, dead letters, a job_runs row per run. Same url_hash = same story; near
-duplicate titles within 48 h (trigram similarity ≥ 0.8, PROPOSED) join a story. TST-190 for
-dedupe. Run npm run verify, update the docs in plain words, and open one PR.
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-022 row in docs/roadmap.md,
+REQ-028 and the gate parts of docs/prd.md and docs/architecture.md, and the topics and
+topic_posts parts of docs/data-model.md. Branch t-022-gate from main. Write the gate rules once
+in core/domain/gate.ts (phrases, case, word boundaries, excludes, competitors; TST-195), then add
+the gate step to the process job (core/pipeline/process.ts): deduped posts × live topics →
+topic_posts (stage matched), idempotent, gate counts in job_runs. Run npm run verify, update the
+docs in plain words, and open one PR.
 ```
 
 ## Verification commands
@@ -279,3 +282,4 @@ No blockers. These need checking before the task named:
 | 2026-12-19 | OD-19 | Founder: Google News on for personal use, removed later. Migration turns `source.google_news_rss` on; turning it off is a Phase 4 dependency | T-019 |
 | 2026-12-20 | T-019 | `collect`: migration (topic_sources work-item columns, `job_locks`, claim/lock/replay/invoke functions, pg_cron every 15 min), `core/pipeline/collect.ts` + `retry.ts`, `core/rest.ts` (secret key in `apikey` only), Edge Function `collect` (checks the key itself), Deploy database now deploys functions too. 9 unit + 2 local-DB tests, 14 pgTAP checks; RLS suite 15 tables (plan 144). Locally: cron fired every 15 min, collect stored HN, blog and Google News payloads; a wrong key gets 401. ADR-025 accepted (founder, 2026-12-20) | T-020 |
 | 2026-12-20 | T-020 | Normalise inside collect (ADR-026): `store_fetch` stores the payload, upserts posts (rewrites only real changes) and engagement snapshots in one transaction; unreadable payloads are kept and fail the pair; `canonicalUrl()`; `language` from the feed. TST-190 for normalise proven to fail without the "only if changed" rule. ADR-025 accepted (PR #24). Founder: "merge on your own" for this run | T-021 |
+| 2026-12-20 | T-021 | `dedupe_posts` (same url_hash, else trigram ≥ 0.8 within 48 h, else a new story; one transaction under an advisory lock); `process` Edge Function every 5 min; shared `_shared/job.ts` key check (collect uses it too); unused `_shared/http.ts` removed. 10 pgTAP checks, 48 h test proven to fail without the window. Locally: 977 posts collected, 500 deduped in one run. Found: the local Edge runtime needs a restart to see new files | T-022 |

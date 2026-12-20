@@ -17,10 +17,12 @@ records how `core/` is shared between Node and Deno (direct import or a build st
 
 ## How `core/` is shared with Edge Functions (T-015, 2026-12-19)
 
-**Direct import, no build step.** An Edge Function imports `core/` through
-`supabase/functions/_shared/`, which re-exports it by relative path, for example
-`export * from '../../../core/http/client.ts'`. Checked: `supabase functions serve` (edge runtime
-1.81, Deno 2.1) loaded `core/http/client.ts` this way and made a real call.
+**Direct import, no build step.** An Edge Function imports `core/` by relative path, for example
+`import {collectJob} from '../../../core/pipeline/collect.ts'`. Checked: `supabase functions
+serve` (edge runtime 1.81, Deno 2.1) loads `collect` and `process` this way. (T-015 first did it
+through a re-export file in `_shared/`; T-021 removed that file, because nothing used it.)
+`supabase/functions/_shared/` now holds only what functions share among themselves: `job.ts`,
+which checks the caller's key.
 
 Rules that keep it working:
 - A `core/` file that Edge Functions use takes only web APIs (`fetch`, `AbortSignal`, `URL`), no
