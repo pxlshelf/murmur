@@ -84,6 +84,8 @@ Jobs run on a timer ([ADR-025](decisions/ADR-025-job-lock-and-cron-auth.md)), in
   and RSS). A pair that fails waits longer each time; after 6 failures it is "dead" and stops until
   an operator replays it: `select public.replay_topic_source('<pair id>', '<your user id>');`
   (this writes an `audit_log` row).
+- `process` runs every 5 minutes. For now it dedupes posts into stories (T-021); the relevance gate
+  joins it in T-022.
 - Every run writes a `job_runs` row. The pairs' own state is on `topic_sources` (`status`,
   `attempts`, `last_error`, `next_collect_at`).
 
@@ -99,6 +101,11 @@ docker exec $(docker ps --format '{{.Names}}' | grep supabase_db) psql -U postgr
 
 To run collect now instead of waiting: `select public.invoke_job('collect');` in the local SQL
 editor (Studio, http://127.0.0.1:54323). This calls the live HN API and feeds.
+
+**Restart the local stack after adding a function or a `core/` file** (`npx supabase stop`, then
+`npx supabase start`). The local Edge runtime doesn't see files created after it started: a new
+function answers 404 "Function not found", and a new imported file gives a 503 `BOOT_ERROR`. Its
+logs say which file: `docker logs supabase_edge_runtime_murmur`.
 
 **murmur-dev (founder, once):**
 1. GitHub → Settings → Secrets and variables → Actions: add `SUPABASE_ACCESS_TOKEN`, a token

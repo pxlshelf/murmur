@@ -187,6 +187,16 @@ their emails (from `auth.users`), only for people in that workspace.
   (no need found yet).
 - The canonical URL drops the fragment, tracking keys (`utm_*`, `fbclid`, `gclid` and similar),
   `www.` and a trailing slash, and sorts query keys (`core/pipeline/normalise.ts`).
+
+**Built in T-021** (`*_dedupe.sql`): `dedupe_posts(limit)` gives each `normalised` post a story,
+oldest first, then marks it `deduped`:
+1. a post with the same `url_hash` (the same link, from any source) → that post's story;
+2. else a post whose title is at least 0.8 alike (pg_trgm `similarity`, PROPOSED) and published
+   within 48 hours either side (PROPOSED) → that story;
+3. else a new story, with this post as `first_post_id`.
+`stories.post_count` counts the posts. A GIN trigram index on `posts.title` serves step 2. The
+whole run is one transaction under an advisory lock, so two runs never split one story. Running it
+again changes nothing (TST-190).
 - Functions, for jobs and operators only: `try_job_lock`, `release_job_lock`,
   `claim_topic_sources`, `replay_topic_source`, `invoke_job`.
 | `topics`, `topic_sources`, `alert_channels` | members | members (create, edit); delete: members (PROPOSED; `[OPEN] OD-17` whether only owners may delete) |
