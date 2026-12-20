@@ -238,7 +238,7 @@ PROPOSED (pitch), enforced by the `retention` job (REQ-073):
 
 | Data | Kept | Then |
 |---|---|---|
-| `raw_payloads` | 30 days (`[OPEN] OD-15`) | Deleted. Replay is possible only within this window. |
+| `raw_payloads` | 30 days (OD-15, decided 2026-12-20) | Deleted. Replay is possible only within this window. |
 | `posts` and their `topic_posts`, `scores`, `ai_labels`, `post_engagement`, `feedback` | 90 days from `published_at`; **YouTube 30 days** ([integrations.md](integrations.md#youtube-data-api-v3-phase-4)) | Deleted. Feedback is first folded into weight versions (already done by the learning job). |
 | Author handles | With the post (90 days) | Deleted with the post. Never copied into aggregates. `[OPEN] OD-08` |
 | `theme_weeks`, `insights_reports`, `spend_daily` | 2 years | Deleted |

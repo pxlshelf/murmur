@@ -171,15 +171,11 @@ normalise|gate --from … --to …` (see RB-02 in operations.md). **T-024 is don
 rate budget in collect ([ADR-027](decisions/ADR-027-breaker-per-upstream.md)), a Sources page
 (account menu → Sources), `/ops/sources` for operators, and the degraded alert under the top bar.
 **T-025 is waiting:** its symptom alerts need the operator Slack webhook (T-013, skipped). **T-026
-is done:** `/ops/dead-letters` with **Replay** (account menu → Dead letters, operators only). **T-027 is built
-but not merged** (PR "T-027: raw payload retention"): it deletes raw payloads after 30 days, and
-OD-15 (how long to keep them) is still the founder's decision. Merge it once OD-15 is decided,
-changing `30 days` in `*_retention.sql` first if needed. The size alert waits for the Slack
+is done:** `/ops/dead-letters` with **Replay** (account menu → Dead letters, operators only). **T-027 is done:** raw payloads are deleted after 30 days (OD-15 decided). The size alert waits for the Slack
 webhook.
 
 **Phase 2 is blocked on the founder.** Every task left needs something only the founder can give:
 - the Slack webhook for T-013, T-025 and the size alert;
-- an OD-15 answer for T-027;
 - the T-019 deploy steps on murmur-dev: the `SUPABASE_ACCESS_TOKEN` secret, then Deploy
   database, then the Vault secrets. Nothing collects on dev until then;
 - `SUPABASE_SECRET_KEY` and `OPERATOR_USER_IDS` in Vercel for the operator pages.
@@ -207,16 +203,16 @@ at `migration up` with "Connection terminated unexpectedly" right after its `db 
 passed on the third try. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
-Exact prompt to start T-027:
+Exact prompt to start T-025 (once the founder has added the operator Slack webhook):
 
 ```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-027 row in docs/roadmap.md,
-REQ-073 and TST-202 in docs/prd.md and docs/testing.md, OD-15 in handoff.md, and the retention
-parts of docs/data-model.md and docs/privacy.md. Branch t-027-retention from main. Build the
-raw-payload retention job (30 days) on the pattern of the process job: idempotent, a job_runs
-row, pg_cron daily. Deleting data is destructive: check the founder has confirmed the 30 days
-(OD-15) before merging; if not, ask. The DB size alert waits for the operator Slack webhook
-(T-013): leave it [OPEN]. Run npm run verify, update the docs in plain words, open one PR.
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-013 and T-025 rows in
+docs/roadmap.md, REQ-111, NFR-003, NFR-004 and TST-040 in docs/prd.md and docs/testing.md, and
+the watchdog and SLI parts of docs/operations.md and docs/architecture.md. Branch t-013-watchdog
+from main. Build T-013 first (operator Slack helper with OPS_SLACK_WEBHOOK_URL, the watchdog on
+pg_cron), then T-025 (canary Topic, freshness SLI, symptom alerts including stuck `running`
+job_runs and the DB size check at 70%). Run npm run verify, update the docs in plain words, and
+open one PR per task.
 ```
 
 ## Verification commands
@@ -250,7 +246,7 @@ The founder decides each. Every `[OPEN]` in the docs points to one of these.
 | OD-12 | How layer 2 overrides Quartz tokens | **Override existing channel/role tokens under Quartz's own light and dark selectors in `styles/murmur-theme.css`; keep it empty until needed** | Quartz documents no theming method, though the installed `tokens.css` calls itself "the one file to retune" (found in T-001), which clashes with never editing Quartz files; this changes one file and survives updates | Wait for Quartz to document "Customize" |
 | OD-13 | "Asking for help" as a sixth intent label | **Add `question` as a sixth label with no kind hue (plain badge word)** after the evaluation set shows it matters | D3 fixes five hued labels; a plain word doesn't break that | Fold into `buying`/`none` (current default) |
 | OD-14 | Sign-in method | **Closed (2026-12-19, ADR-024): email link + Google now; Sign in with Claude next (T-028); password and ChatGPT later** | Founder chose; ChatGPT is partner-only, password needs a domain | |
-| OD-15 | Raw payload retention | **30 days** | Replay window for fixes while protecting the 500 MB Free DB | 7 days (smaller); 90 days (longer replay, more storage) |
+| OD-15 | Raw payload retention | **Decided (founder, 2026-12-20): 30 days.** Built in T-027 (`run_retention()`) | Replay window for fixes while protecting the 500 MB Free DB | 7 days (smaller); 90 days (longer replay, more storage) |
 | OD-16 | Branch protection on a private Free GitHub repo | **Closed (T-005, 2026-12-18): doesn't apply.** The repo is public; protection on `main` is on | Public repos get it on Free | Reopen only if the repo goes private |
 | OD-17 | Who may delete a Topic | **Any member** (owners can restore from audit) | Small teams; Topics are shared work | Owners only |
 | OD-18 | Where Quartz's Sidebar comes from | **Not in the registry (checked in T-001). Keep the layer-3 `AppShell` stand-in without a sidebar; add navigation in layer 3 when Phase 2 screens need it, and report the gap upstream** | `SKILL.md`'s page shell names Sidebar, but its component list doesn't | Use shadcn's own sidebar themed by Quartz tokens (risk: not Quartz-reviewed) |
@@ -312,4 +308,4 @@ No blockers. These need checking before the task named:
 | 2026-12-20 | T-023 | `npm run replay` (`scripts/replay.mts`, `core/pipeline/replay.ts`): `normalise` re-stores raw payloads in a range through `store_fetch` (rewrites only real changes); `gate` requeues posts so `process` regates them, which is also the backfill for a new Topic. No dedupe replay (would double-count stories). Refuses hosts other than local and murmur-dev without `--allow-production`; writes `audit_log` `replay.ran` and `job_runs`. TST-193 for normalise and gate | T-024 |
 | 2026-12-20 | T-024 | Breaker and hourly rate budget inside collect (`core/pipeline/breaker.ts`; RSS has no breaker, ADR-027); `topic_sources.last_success_at`; `source_status()` for members; Sources page; `/ops/sources` behind `OPERATOR_USER_IDS` (non-operators get the not-found page, HTTP 200 since it streams; no data); `DegradedAlert` in `AppShell`. Checked by rendering the pages locally with a minted a@test session; not checked at 390 and 1280 wide (no browser here) | T-025 |
 | 2026-12-20 | T-026 | `v_dead_letters` (collect pairs for now); `/ops/dead-letters` with `ReplayButton` (Quartz coverage gap: secondary small Button naming the item) calling `replay_topic_source` with the operator as actor; operator links in the account menu. Checked: page rendered with a dead pair; the action called through Next's action endpoint returned 404 for b@test (nothing changed) and replayed for a@test with the audit row. T-025 skipped: needs the Slack webhook | T-027 |
-| 2026-12-20 | T-027 (PR open, not merged) | `run_retention()` for raw payloads: 30 days (OD-15 open), at most 20,000 a run, pg_cron daily 03:00 UTC, own `job_runs` row, failure recorded and nothing deleted. TST-202 for raw payloads. Waits for the founder's OD-15 answer | T-027 merge |
+| 2026-12-20 | T-027 | `run_retention()` for raw payloads: 30 days, at most 20,000 a run, pg_cron daily 03:00 UTC, own `job_runs` row, failure recorded and nothing deleted. TST-202 for raw payloads. OD-15 decided by the founder: 30 days | T-025 (needs Slack) |

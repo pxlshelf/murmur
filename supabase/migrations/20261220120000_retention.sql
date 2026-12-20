@@ -2,7 +2,7 @@
 -- SQL, with no Edge Function; it writes its own job_runs row like every job (NFR-015).
 -- Posts keep their data: posts.raw_payload_id is set null when its payload goes (on delete set null).
 
--- [OPEN] OD-15: how long raw payloads are kept. 30 days is the recommendation, not yet decided.
+-- OD-15 (decided by the founder, 2026-12-20): raw payloads are kept 30 days.
 -- Replay (npm run replay) works only inside this window.
 create function public.run_retention(p_now timestamptz default now()) returns int
 language plpgsql set search_path = '' as $$
