@@ -75,7 +75,7 @@ Test IDs trace to requirements ([prd.md](prd.md)) and features ([features.md](fe
 | TST-199 | Trend rules (Rising, Hot, Cooling) on fixed series; insights generation stores model and prompt version | REQ-054, REQ-055 | 4 |
 | TST-200 | Visual check: key screens at 390 and 1280 px, light and dark, theme override persists, no flash of the wrong theme | NFR-010, REQ-074 | 1 |
 | TST-201 | Export contents match the database for a seeded workspace | REQ-070 | 4 |
-| TST-202 | Retention job with a fixed clock deletes exactly the expired rows per table | REQ-073 | 2 |
+| TST-202 | Retention job with a fixed clock deletes exactly the expired rows per table. Built for raw payloads (T-027): `supabase/tests/retention.test.sql`, including a forced failure that must record a failed run | REQ-073 | 2 |
 
 ## RLS tests
 

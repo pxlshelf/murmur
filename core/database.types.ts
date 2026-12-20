@@ -353,6 +353,9 @@ isOneToOne: false
 "replay_topic_source":
 { Args: { "p_actor": string,"p_id": string }; Returns: undefined
                            },
+"run_retention":
+{ Args: { "p_now"?: string }; Returns: number
+                           },
 "save_gate":
 { Args: { "p_matches": Json,"p_posts": (string)[] }; Returns: number
                            },

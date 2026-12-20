@@ -208,7 +208,7 @@ stops well before the 150 s Free wall-clock limit and 2 s CPU limit.
 | `send` | every minute | 50 outbox rows | Deliver alerts |
 | `digest` | hourly | Users whose local digest hour it is | Write digest outbox rows |
 | `insights` | weekly (Monday 06:00 UTC) | Topics | Themes and trends (Batch API) |
-| `retention` | daily 03:00 UTC | Expired rows | Delete per retention rules |
+| `retention` | daily 03:00 UTC | Expired rows | Delete per retention rules. Built in T-027 for raw payloads as SQL run by pg_cron (`run_retention()`), not an Edge Function |
 | `deletion` | every 15 min | Open deletion requests | Delete and verify |
 | `watchdog` | every 5 min | n/a | Symptom checks, health probe, operator alerts |
 
