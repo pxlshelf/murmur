@@ -56,7 +56,7 @@ describe('HN adapter (TST-100)', () => {
     const [comment, showHn, link, askHn] = posts;
     expect(comment).toMatchObject({
       canonicalUrl: 'https://news.ycombinator.com/item?id=50964558', title: null, authorHandle: 'rahulvarghese',
-      publishedAt: '2026-12-19T12:59:07.000Z', engagement: {},
+      publishedAt: '2026-12-19T12:59:07.000Z', language: null, engagement: {},
     });
     expect(comment.body).toContain('no server to manage for the panel.\n\nhttps://freeploy.io');
     expect(comment.body).not.toMatch(/<|&#x/);

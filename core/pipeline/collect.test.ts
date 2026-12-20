@@ -15,18 +15,18 @@ function item(over: Partial<Claimed> = {}): Claimed {
 }
 
 function fakeStore(items: Claimed[], locked = true) {
-  const calls = {saved: 0, updates: [] as [string, Record<string, unknown>][], released: false, claimed: false};
+  const calls = {saved: 0, posts: [] as number[], updates: [] as [string, Record<string, unknown>][], released: false, claimed: false};
   const store: CollectStore = {
     tryLock: async () => locked,
     releaseLock: async () => void (calls.released = true),
     claim: async () => ((calls.claimed = true), items),
-    savePayloads: async (p) => void (calls.saved += p.length),
+    saveFetch: async (_p, posts) => void (calls.saved++, calls.posts.push(posts.length)),
     update: async (id, _run, patch) => void calls.updates.push([id, patch]),
   };
   return {store, calls};
 }
 
-function fakeAdapter(result: FetchResult | Error, seen: TopicQuery[] = []): SourceAdapter {
+function fakeAdapter(result: FetchResult | Error, seen: TopicQuery[] = [], normalise: SourceAdapter['normalise'] = () => []): SourceAdapter {
   return {
     source: 'hn',
     search: async (q) => {
@@ -36,7 +36,7 @@ function fakeAdapter(result: FetchResult | Error, seen: TopicQuery[] = []): Sour
     },
     refreshEngagement: async () => ({payloads: []}),
     checkDeleted: async () => ({deleted: []}),
-    normalise: () => [],
+    normalise,
   };
 }
 
@@ -109,6 +109,20 @@ describe('collect', () => {
     const slow = {...adapter, search: async (q: TopicQuery, s: Date, b: never, sig: AbortSignal) => ((t += 101_000), adapter.search(q, s, b, sig))};
     await collect(deps(store, slow as SourceAdapter, {now: () => t}));
     expect(calls.updates[1]).toEqual(['p2', {locked_until: null, locked_by: null}]);
+  });
+
+  it('normalises each payload into posts; an unreadable one is stored with no posts, then the pair fails', async () => {
+    const post = {externalId: '1', canonicalUrl: 'https://a.example/', authorHandle: null, title: 't', body: null,
+      publishedAt: '2026-12-20T00:00:00.000Z', language: null, engagement: {}};
+    const ok = fakeStore([item()]);
+    await collect(deps(ok.store, fakeAdapter({payloads: [payload]}, [], () => [post, post])));
+    expect(ok.calls.posts).toEqual([2]);
+
+    const bad = fakeStore([item()]);
+    const counts = await collect(deps(bad.store, fakeAdapter({payloads: [payload]}, [], () => { throw new Error('hn: hit shape changed'); })));
+    expect(bad.calls.posts).toEqual([0]);
+    expect(counts.items_failed).toBe(1);
+    expect(bad.calls.updates[0][1]).toMatchObject({last_error: 'hn: hit shape changed', attempts: 1});
   });
 
   it('releases the lock even when claiming fails', async () => {

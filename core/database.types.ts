@@ -340,6 +340,9 @@ isOneToOne: false
 "set_member_role":
 { Args: { "new_role": string,"target": string,"ws": string }; Returns: undefined
                            },
+"store_fetch":
+{ Args: { "p_fetched_at": string,"p_payload": Json,"p_posts": Json,"p_request_key": string,"p_run": string,"p_source": string }; Returns: number
+                           },
 "try_job_lock":
 { Args: { "p_holder": string,"p_job": string,"p_ttl_s": number }; Returns: boolean
                            },

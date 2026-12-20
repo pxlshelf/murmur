@@ -122,6 +122,8 @@ export function createRssAdapter(opts: RssOptions = {}): SourceAdapter {
       if (typeof raw.payload !== 'string' || !ROOT.test(raw.payload)) throw new Error('rss: payload shape changed');
       const xml = raw.payload;
       const atom = !/<(rss|rdf:RDF)[\s>]/.test(xml);
+      // RSS: the channel's <language>; Atom: the feed's xml:lang.
+      const language = (atom ? xml.match(/<feed\b[^>]*\bxml:lang=["']([^"']+)["']/)?.[1] : child(xml, 'language'))?.trim() || null;
       return blocks(xml, atom ? 'entry' : 'item').flatMap((item) => {
         const href = atom ? atomLink(item) : child(item, 'link');
         const url = href ? httpUrl(href, raw.requestKey) : null;
@@ -138,6 +140,7 @@ export function createRssAdapter(opts: RssOptions = {}): SourceAdapter {
           body: text(child(item, 'description', 'summary')),
           // No date: when we first saw it is the best we know.
           publishedAt: new Date(Number.isNaN(date) ? raw.fetchedAt : date).toISOString(),
+          language,
           engagement: {},
         }];
       });

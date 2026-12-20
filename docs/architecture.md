@@ -128,6 +128,10 @@ Collect → Normalise → Deduplicate → Group into stories → Relevance gate 
         → Bucket → Explain (Act now only) → Deliver (outbox) ;  re-score during the first 24 h
 ```
 
+Collect and normalise run together in `collect`: each response is stored and turned into posts in
+one transaction (`store_fetch`, [ADR-026](decisions/ADR-026-normalise-in-collect.md)). `process`
+starts at dedupe.
+
 ### Item states
 
 Two state machines. Each row records `stage`, `status`, `attempts`, `last_error`,
@@ -174,8 +178,8 @@ stops well before the 150 s Free wall-clock limit and 2 s CPU limit.
 
 | Job | Schedule | Batch per run | Does |
 |---|---|---|---|
-| `collect` | every 15 min | Topic × source pairs that are due (interval per source: HN and RSS 60 min; YouTube 360 min; Bluesky 60 min) | Search, store raw payloads, advance cursors |
-| `process` | every 5 min | 500 posts | Normalise, dedupe, stories, gate → topic posts |
+| `collect` | every 15 min | Topic × source pairs that are due (interval per source: HN and RSS 60 min; YouTube 360 min; Bluesky 60 min) | Search, store raw payloads, normalise into posts, advance cursors |
+| `process` | every 5 min | 500 posts | Dedupe, stories, gate → topic posts (normalise happens in `collect`, ADR-026) |
 | `label-submit` | every 15 min | Up to 1,000 topic posts | Spend check, then one Batch API request |
 | `label-collect` | every 10 min | Open batches | Store results; past the 60 min deadline → `rules_only` |
 | `score` | every 5 min | 500 topic posts | Score, bucket; write outbox rows in the same transaction |
@@ -305,7 +309,7 @@ Rules:
 |---|---|---|---|---|---|
 | Collect | Source timeout, 5xx, 429, quota exceeded, changed response shape | `job_runs` failure; breaker opens; contract parse error | That source's posts stop; inbox shows "YouTube isn't collecting since 10:40" | Retries with backoff; breaker probes; other sources continue | [RB-01](operations.md#rb-01-source-down) |
 | Collect | Credentials or approval revoked (Reddit, Bluesky account) | 401 or 403 pattern | As above | Breaker stays open (no auto-retry on auth errors) | RB-01 |
-| Normalise | Payload doesn't match the parser | Item `dead` with parse error; contract test fails on a new fixture | Missing posts from that source | None after max attempts | [RB-02](operations.md#rb-02-dead-letters-growing) (fix parser, replay) |
+| Normalise (in collect) | Payload doesn't match the parser | The raw payload is stored with no posts; the pair fails with the parse error, then goes `dead`; contract test fails on a new fixture | Missing posts from that source | Backoff, then none after max attempts | [RB-02](operations.md#rb-02-dead-letters-growing) (fix parser, replay) |
 | Dedupe | False merge or missed duplicate | Evaluation set; user feedback | Duplicates in the inbox or a hidden post | None | RB-02 (fix rule, replay dedupe) |
 | Gate | Keywords too broad or narrow | Precision and recall on the evaluation set; gate counts in `job_runs` | Noise or misses | None | Topic edit or rule fix |
 | Score | Bug in a signal | TST-090 fails; score distribution shifts on the canary | Wrong ranking | None | [RB-05](operations.md#rb-05-bad-scoring-or-prompt-release) (flag back to the previous scoring version, replay) |

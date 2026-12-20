@@ -45,6 +45,8 @@ export type NormalisedPost = {
   /** Plain text. Source HTML is stripped here; post text is never rendered as HTML. */
   body: string | null;
   publishedAt: string;
+  /** As the source states it (an RSS channel's <language>, such as en-US); null when it doesn't say. */
+  language: string | null;
   engagement: Partial<Record<'likes' | 'comments' | 'shares' | 'views', number>>;
 };
 

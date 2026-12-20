@@ -176,6 +176,17 @@ their emails (from `auth.users`), only for people in that workspace.
 - `job_locks` (`job`, `holder`, `locked_until`): one row while a run holds a job. System only
   ([ADR-025](decisions/ADR-025-job-lock-and-cron-auth.md)).
 - `cursor` holds an ISO time string: where the next search starts.
+
+**Built in T-020** (`*_store_fetch.sql`, [ADR-026](decisions/ADR-026-normalise-in-collect.md)):
+- `store_fetch(run, source, request_key, fetched_at, payload, posts)`, for jobs only: stores the
+  raw payload once, upserts its posts (`stage = 'normalised'`, `url_hash = md5(canonical_url)`)
+  and adds engagement snapshots at `fetched_at`. With the same input a second time, no row is
+  written (TST-190).
+- `published_at` is set when a post is first seen and never moved. `language` is what the source
+  says (an RSS channel's `<language>`); null for HN. Detecting language from the text is not built
+  (no need found yet).
+- The canonical URL drops the fragment, tracking keys (`utm_*`, `fbclid`, `gclid` and similar),
+  `www.` and a trailing slash, and sorts query keys (`core/pipeline/normalise.ts`).
 - Functions, for jobs and operators only: `try_job_lock`, `release_job_lock`,
   `claim_topic_sources`, `replay_topic_source`, `invoke_job`.
 | `topics`, `topic_sources`, `alert_channels` | members | members (create, edit); delete: members (PROPOSED; `[OPEN] OD-17` whether only owners may delete) |
