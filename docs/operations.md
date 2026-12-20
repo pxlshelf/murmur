@@ -98,7 +98,8 @@ single-region. If `pg_net` isn't available (UNVERIFIED), T-014 picks another pro
    instead of "Down", and tell users through the sources status.
 
 ### RB-02 Dead letters growing
-1. `v_dead_letters`: group by stage and `last_error`.
+1. Open `/ops/dead-letters` (account menu → Dead letters, operators only), or query
+   `v_dead_letters`: group by stage and `last_error`.
 2. Fix the cause in code, with a test reproducing the error from the stored payload.
 3. Replay from the operator view (not built yet) or
    `npm run replay -- --stage normalise|gate --from <date> --to <date>`. Dev first. The script
@@ -112,7 +113,9 @@ single-region. If `pg_net` isn't available (UNVERIFIED), T-014 picks another pro
      run gates them again. Only new matches are added, so this is also how a new Topic gets
      earlier posts (backfill).
    - Dedupe has no replay: running it again would count posts into their stories twice.
-   - A dead `topic_sources` pair is replayed with `replay_topic_source(id, actor)` (T-019).
+   - A dead `topic_sources` pair: **Replay** on `/ops/dead-letters`. It calls
+     `replay_topic_source(id, you)`, which resets its tries, writes an `audit_log` row
+     (`collect.replayed`, you as actor), and leaves the pair for the next collect run.
 
 ### RB-03 AI failing
 1. `ai_labels` status counts for the last hour. Claude 429 → lower the batch size or concurrency.

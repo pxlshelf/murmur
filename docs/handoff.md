@@ -170,7 +170,9 @@ Topics (`topic_posts`). Locally, 663 posts gave 418 topic posts. **T-023 is done
 normalise|gate --from … --to …` (see RB-02 in operations.md). **T-024 is done:** breaker and
 rate budget in collect ([ADR-027](decisions/ADR-027-breaker-per-upstream.md)), a Sources page
 (account menu → Sources), `/ops/sources` for operators, and the degraded alert under the top bar.
-Next is **T-025: Canary, freshness SLI and symptom alerts**.
+**T-025 is waiting:** its symptom alerts need the operator Slack webhook (T-013, skipped). **T-026
+is done:** `/ops/dead-letters` with **Replay** (account menu → Dead letters, operators only). Next
+is **T-027: Retention and size watch** (the retention half; the size alert waits for Slack too).
 
 **Founder, for `/ops/sources` on a deploy:** in Vercel, set `SUPABASE_SECRET_KEY` (the dev
 project's secret key, Preview only) and `OPERATOR_USER_IDS` (your user id, from Supabase →
@@ -195,15 +197,16 @@ at `migration up` with "Connection terminated unexpectedly" right after its `db 
 passed on the third try. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
-Exact prompt to start T-025:
+Exact prompt to start T-027:
 
 ```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-025 row in docs/roadmap.md,
-REQ-111, NFR-003, NFR-004 and TST-040 in docs/prd.md and docs/testing.md, the watchdog and SLI
-parts of docs/operations.md and docs/architecture.md. Branch t-025-canary from main. T-013 (the
-operator Slack helper and the watchdog skeleton) was skipped for lack of a Slack webhook: check
-handoff for what exists and keep alerts behind that gap ([OPEN] if a webhook is still missing).
-Run npm run verify, update the docs in plain words, and open one PR.
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-027 row in docs/roadmap.md,
+REQ-073 and TST-202 in docs/prd.md and docs/testing.md, OD-15 in handoff.md, and the retention
+parts of docs/data-model.md and docs/privacy.md. Branch t-027-retention from main. Build the
+raw-payload retention job (30 days) on the pattern of the process job: idempotent, a job_runs
+row, pg_cron daily. Deleting data is destructive: check the founder has confirmed the 30 days
+(OD-15) before merging; if not, ask. The DB size alert waits for the operator Slack webhook
+(T-013): leave it [OPEN]. Run npm run verify, update the docs in plain words, open one PR.
 ```
 
 ## Verification commands
@@ -298,3 +301,4 @@ No blockers. These need checking before the task named:
 | 2026-12-20 | T-022 | Gate rules once in `core/domain/gate.ts` (case and accents ignored, whole words, phrases across spaces, excludes anywhere, keyword before competitor); `matchBatch` checks only Topics that collect from the post's source and feed; `posts_to_gate` and `save_gate` (once, TST-190); `process` takes the job lock. Locally 663 posts → 418 topic posts. Found: the first `collect` after a cold start of the local Edge runtime hit the CPU limit once and was killed, leaving its `job_runs` row `running` (two fresh runs then took 6–7 s and passed). Normalise costs about 100 ms, so it isn't the cause. Stuck `running` rows wait for the watchdog (T-025) | T-023 |
 | 2026-12-20 | T-023 | `npm run replay` (`scripts/replay.mts`, `core/pipeline/replay.ts`): `normalise` re-stores raw payloads in a range through `store_fetch` (rewrites only real changes); `gate` requeues posts so `process` regates them, which is also the backfill for a new Topic. No dedupe replay (would double-count stories). Refuses hosts other than local and murmur-dev without `--allow-production`; writes `audit_log` `replay.ran` and `job_runs`. TST-193 for normalise and gate | T-024 |
 | 2026-12-20 | T-024 | Breaker and hourly rate budget inside collect (`core/pipeline/breaker.ts`; RSS has no breaker, ADR-027); `topic_sources.last_success_at`; `source_status()` for members; Sources page; `/ops/sources` behind `OPERATOR_USER_IDS` (non-operators get the not-found page, HTTP 200 since it streams; no data); `DegradedAlert` in `AppShell`. Checked by rendering the pages locally with a minted a@test session; not checked at 390 and 1280 wide (no browser here) | T-025 |
+| 2026-12-20 | T-026 | `v_dead_letters` (collect pairs for now); `/ops/dead-letters` with `ReplayButton` (Quartz coverage gap: secondary small Button naming the item) calling `replay_topic_source` with the operator as actor; operator links in the account menu. Checked: page rendered with a dead pair; the action called through Next's action endpoint returned 404 for b@test (nothing changed) and replayed for a@test with the audit row. T-025 skipped: needs the Slack webhook | T-027 |

@@ -308,7 +308,15 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "v_dead_letters": {
+                  Row: {
+                    "attempts": number,"config": NonNullable<Json>,"id": string,"last_error": string | null,"source": string,"stage": string | null,"topic": string,"workspace": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
             "accept_invite":
