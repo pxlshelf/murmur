@@ -9,6 +9,7 @@
     "lint": "eslint",
     "gen:types": "node scripts/gen-types.mts",
     "check:bundle": "node scripts/check-client-bundle.mts",
+    "replay": "node scripts/replay.mts",
     "test:db": "supabase test db",
     "verify": "next typegen && tsc --noEmit && eslint -c quartz.eslint.config.mjs . && eslint . && vitest run && npm run test:db"
   },

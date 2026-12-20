@@ -202,7 +202,7 @@ again changes nothing (TST-190).
 with the feed or query that fetched them (`raw_payloads.request_key`). `save_gate(posts, matches)`
 adds each match as a `topic_posts` row (`stage = matched`, `published_at` copied from the post),
 once per Topic and post, and sets the gated posts to `status = done`, matched or not. A post is
-gated once: a Topic made later doesn't see posts gated before it (backfill is T-023).
+gated once: a Topic made later sees earlier posts only after a gate replay (`npm run replay -- --stage gate`, RB-02).
 - Functions, for jobs and operators only: `try_job_lock`, `release_job_lock`,
   `claim_topic_sources`, `replay_topic_source`, `invoke_job`.
 | `topics`, `topic_sources`, `alert_channels` | members | members (create, edit); delete: members (PROPOSED; `[OPEN] OD-17` whether only owners may delete) |
