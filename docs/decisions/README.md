@@ -32,6 +32,7 @@ founder.
 | [ADR-024](ADR-024-sign-in-methods.md) | Sign in with an email link and Google now; Claude next; password and ChatGPT later | Accepted |
 | [ADR-025](ADR-025-job-lock-and-cron-auth.md) | Job lock as a row with an expiry; pg_cron calls jobs with the secret key from Vault | Accepted |
 | [ADR-026](ADR-026-normalise-in-collect.md) | Normalise inside collect, in one transaction with the raw payload | Accepted |
+| [ADR-027](ADR-027-breaker-per-upstream.md) | A breaker only for sources with one upstream; each RSS feed fails on its own | Accepted |
 
 Paid services and their ADRs: Vercel Pro (001), Supabase Pro and PITR (008, 016), Claude API
 (009), YouTube quota audit and paid sources (011, 020), Resend paid (014), Claude Pro (017),

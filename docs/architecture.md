@@ -119,7 +119,27 @@ Per adapter: its own timeout (default 15 s per request), rate budget (requests p
 | open | 5 consecutive failed calls, or any 429 or quota error | No calls until `next_probe_at` (backoff: 5, 15, 60 min, then hourly) |
 | half_open | `next_probe_at` passes | One probe call; success → closed, failure → open |
 
-A source in `open` shows as down in source health and in the inbox's degraded alert (R6).
+A source in `open` shows as down in source health and in the degraded alert under the top bar of
+every page (R6).
+
+Built in T-024 (`core/pipeline/breaker.ts`):
+- Only sources with one upstream have a breaker: HN, YouTube, Bluesky and Reddit. Each RSS feed is
+  its own site, so a broken feed fails its own pair and never stops the others
+  ([ADR-027](decisions/ADR-027-breaker-per-upstream.md)).
+- A "call" is one pair's collection. While open, the source's pairs wait for `next_probe_at`
+  without counting a failure. The wait between probes counts from when the breaker first opened:
+  5 minutes, then 15, then 60, then hourly.
+- Rate budget: each source has requests per hour (`HOURLY_BUDGET`, PROPOSED: 1,000 for HN and
+  RSS), counted in `source_state.requests_in_window`. A run uses at most 100 per source, and
+  never more than the hour has left.
+- `collect` reads `source_state` at the start of a run and writes back the rows it changed at the
+  end, under the job lock.
+- What users see is `core/domain/source-health.ts`:
+  - per pair: Collecting, Retrying, Rate limited, Down, Paused or Not started;
+  - the alert names each source or feed in trouble. Down is fail; retrying and rate limited are
+    warn.
+  - So a source failing once shows as Retrying in the alert right away, and as Down after 5
+    failures in a row (or one 429).
 
 ## Pipeline
 

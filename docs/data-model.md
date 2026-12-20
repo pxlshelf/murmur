@@ -203,6 +203,11 @@ with the feed or query that fetched them (`raw_payloads.request_key`). `save_gat
 adds each match as a `topic_posts` row (`stage = matched`, `published_at` copied from the post),
 once per Topic and post, and sets the gated posts to `status = done`, matched or not. A post is
 gated once: a Topic made later sees earlier posts only after a gate replay (`npm run replay -- --stage gate`, RB-02).
+
+**Built in T-024** (`*_source_health.sql`): `topic_sources.last_success_at` is set by collect after
+a good collection (not after a rate limit). `source_status()` lets signed-in users read each
+source's `breaker`, `since` (`opened_at`) and `rate_limited`, and nothing else from
+`source_state`. Errors and budgets stay operator-only.
 - Functions, for jobs and operators only: `try_job_lock`, `release_job_lock`,
   `claim_topic_sources`, `replay_topic_source`, `invoke_job`.
 | `topics`, `topic_sources`, `alert_channels` | members | members (create, edit); delete: members (PROPOSED; `[OPEN] OD-17` whether only owners may delete) |

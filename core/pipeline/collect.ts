@@ -10,6 +10,7 @@ import type {Feed, FetchResult, RateBudget, RawPayload, SourceAdapter} from '../
 import {createFlags, restFlagLoader} from '../flags.ts';
 import {redact, type Logger} from '../log.ts';
 import {restClient} from '../rest.ts';
+import {addRequests, budgetLeft, initialRow, mayCall, onFailure, onSuccess, type SourceRow} from './breaker.ts';
 import {toPostRows, type PostRow} from './normalise.ts';
 import {backoffMs, MAX_ATTEMPTS} from './retry.ts';
 import {restRunStore, runJob, type RunCounts} from './run.ts';
@@ -28,6 +29,8 @@ export type CollectStore = {
   saveFetch(payload: RawPayload, posts: PostRow[], run: string): Promise<void>;
   /** Changes a pair only while this run still holds its lease. */
   update(id: string, run: string, patch: Record<string, Json>): Promise<void>;
+  sourceRows(): Promise<SourceRow[]>;
+  saveSourceRows(rows: SourceRow[]): Promise<void>;
 };
 
 export type CollectDeps = {
@@ -46,7 +49,7 @@ const LOCK_S = 300;
 const RUN_MS = 100_000;
 /** Minutes between collections of one pair (architecture.md: HN and RSS 60). */
 const INTERVAL_MIN: Record<string, number> = {hn: 60, rss: 60};
-/** Requests per source per run, shared by all its pairs. */
+/** Requests per source per run, shared by all its pairs (and never more than the hour's budget left). */
 const RUN_BUDGET: Record<string, number> = {hn: 100, rss: 100};
 /** A pair's first run looks back this far (PROPOSED). */
 const FIRST_LOOKBACK_MS = 24 * 3_600_000;
@@ -61,26 +64,49 @@ export async function collect(d: CollectDeps): Promise<RunCounts> {
     d.log('info', 'another collect run holds the lock');
     return counts;
   }
+  const rows = new Map<string, SourceRow>();
+  const used = new Map<string, number>();
   try {
     const started = now();
     const signal = AbortSignal.timeout(RUN_MS + 30_000); // no request outlives the run
     const items = await d.store.claim(d.runId, BATCH);
     counts.items_in = items.length;
-    const left: Record<string, number> = {...RUN_BUDGET};
+    // A half_open row left by a run that died mid-probe is treated as open.
+    for (const r of await d.store.sourceRows()) rows.set(r.source, r.breaker === 'half_open' ? {...r, breaker: 'open'} : r);
+    const row = (source: string) => rows.get(source) ?? initialRow(source);
+    const left: Record<string, number> = {};
     for (const item of items) {
       if (now() - started > RUN_MS) {
         await d.store.update(item.id, d.runId, RELEASE); // the next run takes it
         continue;
       }
-      const budget: RateBudget = {take: () => (left[item.source] ?? 0) > 0 && left[item.source]-- > 0};
+      const decision = mayCall(row(item.source), now());
+      if (decision === 'skip') { // breaker open: wait for the probe time, not a failure of this pair
+        await d.store.update(item.id, d.runId, {...RELEASE, next_collect_at: row(item.source).next_probe_at});
+        continue;
+      }
+      if (decision === 'probe') rows.set(item.source, {...row(item.source), breaker: 'half_open'});
+      left[item.source] ??= Math.min(RUN_BUDGET[item.source] ?? 0, budgetLeft(row(item.source), now()));
+      const budget: RateBudget = {take: () => {
+        if (left[item.source] <= 0) return false;
+        left[item.source]--;
+        used.set(item.source, (used.get(item.source) ?? 0) + 1);
+        return true;
+      }};
       try {
-        await collectOne(d, item, budget, now, signal);
+        const called = await collectOne(d, item, budget, now, signal);
         counts.items_out++;
+        if (called) {
+          rows.set(item.source, called.rateLimited
+            ? onFailure(row(item.source), now(), 'rate limited', true)
+            : onSuccess(row(item.source), now()));
+        }
       } catch (err) {
         counts.items_failed++;
         const attempts = item.attempts + 1;
         const dead = attempts >= MAX_ATTEMPTS.collect;
         const error = redact(err instanceof Error ? err.message : String(err));
+        rows.set(item.source, onFailure(row(item.source), now(), error));
         await d.store.update(item.id, d.runId, {
           ...RELEASE, attempts, last_error: error, status: dead ? 'dead' : 'ready',
           next_collect_at: iso(now() + backoffMs(attempts, d.random)),
@@ -90,11 +116,19 @@ export async function collect(d: CollectDeps): Promise<RunCounts> {
     }
     return counts;
   } finally {
-    await d.store.releaseLock(d.runId);
+    const touched = [...new Set([...used.keys(), ...rows.keys()])].map((s) => addRequests(rows.get(s) ?? initialRow(s), now(), used.get(s) ?? 0));
+    try {
+      if (touched.length) await d.store.saveSourceRows(touched);
+    } finally {
+      await d.store.releaseLock(d.runId);
+    }
   }
 }
 
-async function collectOne(d: CollectDeps, item: Claimed, budget: RateBudget, now: () => number, signal: AbortSignal) {
+/** null when nothing was called (Google News with its flag off); else whether the source said slow down. */
+async function collectOne(
+  d: CollectDeps, item: Claimed, budget: RateBudget, now: () => number, signal: AbortSignal,
+): Promise<{rateLimited: boolean} | null> {
   const adapter = d.adapters[item.source];
   const interval = INTERVAL_MIN[item.source];
   if (!adapter || !interval) throw new Error(`no adapter for source ${item.source}`);
@@ -105,7 +139,7 @@ async function collectOne(d: CollectDeps, item: Claimed, budget: RateBudget, now
     const url = feedUrl(item.config, item.terms, await d.googleNewsOn(item.workspace_id));
     if (!url) { // Google News while its flag is off: nothing to do until the next interval.
       await d.store.update(item.id, d.runId, {...RELEASE, attempts: 0, last_error: null, next_collect_at: next(0)});
-      return;
+      return null;
     }
     feed = {url, etag: item.etag, lastModified: item.last_modified};
   }
@@ -128,12 +162,14 @@ async function collectOne(d: CollectDeps, item: Claimed, budget: RateBudget, now
   }
   await d.store.update(item.id, d.runId, {
     ...RELEASE, attempts: 0,
-    // A rate limit is the source's state, not this pair's fault: wait, but don't count it (breaker: T-024).
+    // A rate limit is the source's state, not this pair's fault: wait, but don't count it (the breaker does).
     last_error: r.rateLimit ? 'rate limited' : null,
+    ...(r.rateLimit ? {} : {last_success_at: iso(now())}),
     next_collect_at: next((r.rateLimit?.retryAfterS ?? 0) * 1000),
     ...(r.cursor ? {cursor: r.cursor} : {}),
     ...(r.validators ? {etag: r.validators.etag, last_modified: r.validators.lastModified} : {}),
   });
+  return {rateLimited: Boolean(r.rateLimit)};
 }
 
 export function restCollectStore(supabaseUrl: string, secretKey: string): CollectStore {
@@ -147,6 +183,10 @@ export function restCollectStore(supabaseUrl: string, secretKey: string): Collec
       await rpc('store_fetch', {
         p_run: run, p_source: p.source, p_request_key: p.requestKey, p_fetched_at: p.fetchedAt, p_payload: p.payload, p_posts: posts,
       });
+    },
+    sourceRows: async () => (await (await rest('source_state?select=*')).json()) as SourceRow[],
+    async saveSourceRows(rows) {
+      await rest('source_state', {method: 'POST', body: rows, prefer: 'resolution=merge-duplicates,return=minimal'});
     },
     async update(id, run, patch) {
       await rest(`topic_sources?id=eq.${encodeURIComponent(id)}&locked_by=eq.${encodeURIComponent(run)}`, {

@@ -167,8 +167,18 @@ posts in one transaction (`store_fetch`). **T-021 is done:** the `process` job (
 dedupes posts into stories with `dedupe_posts`. Locally, collect stored 977 posts and process gave
 500 of them stories in one run. **T-022 is done:** `process` then gates the deduped posts into
 Topics (`topic_posts`). Locally, 663 posts gave 418 topic posts. **T-023 is done:** `npm run replay -- --stage
-normalise|gate --from … --to …` (see RB-02 in operations.md). Next is **T-024: Breaker, rate
-budget and source health**. Full row in
+normalise|gate --from … --to …` (see RB-02 in operations.md). **T-024 is done:** breaker and
+rate budget in collect ([ADR-027](decisions/ADR-027-breaker-per-upstream.md)), a Sources page
+(account menu → Sources), `/ops/sources` for operators, and the degraded alert under the top bar.
+Next is **T-025: Canary, freshness SLI and symptom alerts**.
+
+**Founder, for `/ops/sources` on a deploy:** in Vercel, set `SUPABASE_SECRET_KEY` (the dev
+project's secret key, Preview only) and `OPERATOR_USER_IDS` (your user id, from Supabase →
+Authentication → Users). Without them the page shows an error; nobody else can see it either way.
+
+**Differs from the T-024 acceptance line:** forcing HN to fail shows HN in the alert within one
+cycle, but as "Retrying" (warn). It shows as "Down" after 5 failures in a row, as architecture.md's
+breaker table says. Change `FAILURES_TO_OPEN` if you want Down sooner. Full row in
 [roadmap.md](roadmap.md#phase-2-tasks).
 
 **OD-19 decided:** Google News RSS is on while Murmur is in personal use (flag
@@ -185,15 +195,15 @@ at `migration up` with "Connection terminated unexpectedly" right after its `db 
 passed on the third try. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
-Exact prompt to start T-024:
+Exact prompt to start T-025:
 
 ```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-024 row in docs/roadmap.md,
-REQ-044, REQ-045, REQ-110 and NFR-006 in docs/prd.md, the failure modes and breaker parts of
-docs/architecture.md, the source_state part of docs/data-model.md, docs/design-system.md and the
-quartz skill. Branch t-024-breaker from main. Build the breaker and rate budget on source_state
-inside collect (core/pipeline/breaker.ts), then the user Sources page and DegradedAlert from
-Quartz components only. Run npm run verify, update the docs in plain words, and open one PR.
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-025 row in docs/roadmap.md,
+REQ-111, NFR-003, NFR-004 and TST-040 in docs/prd.md and docs/testing.md, the watchdog and SLI
+parts of docs/operations.md and docs/architecture.md. Branch t-025-canary from main. T-013 (the
+operator Slack helper and the watchdog skeleton) was skipped for lack of a Slack webhook: check
+handoff for what exists and keep alerts behind that gap ([OPEN] if a webhook is still missing).
+Run npm run verify, update the docs in plain words, and open one PR.
 ```
 
 ## Verification commands
@@ -287,3 +297,4 @@ No blockers. These need checking before the task named:
 | 2026-12-20 | T-021 | `dedupe_posts` (same url_hash, else trigram ≥ 0.8 within 48 h, else a new story; one transaction under an advisory lock); `process` Edge Function every 5 min; shared `_shared/job.ts` key check (collect uses it too); unused `_shared/http.ts` removed. 10 pgTAP checks, 48 h test proven to fail without the window. Locally: 977 posts collected, 500 deduped in one run. Found: the local Edge runtime needs a restart to see new files | T-022 |
 | 2026-12-20 | T-022 | Gate rules once in `core/domain/gate.ts` (case and accents ignored, whole words, phrases across spaces, excludes anywhere, keyword before competitor); `matchBatch` checks only Topics that collect from the post's source and feed; `posts_to_gate` and `save_gate` (once, TST-190); `process` takes the job lock. Locally 663 posts → 418 topic posts. Found: the first `collect` after a cold start of the local Edge runtime hit the CPU limit once and was killed, leaving its `job_runs` row `running` (two fresh runs then took 6–7 s and passed). Normalise costs about 100 ms, so it isn't the cause. Stuck `running` rows wait for the watchdog (T-025) | T-023 |
 | 2026-12-20 | T-023 | `npm run replay` (`scripts/replay.mts`, `core/pipeline/replay.ts`): `normalise` re-stores raw payloads in a range through `store_fetch` (rewrites only real changes); `gate` requeues posts so `process` regates them, which is also the backfill for a new Topic. No dedupe replay (would double-count stories). Refuses hosts other than local and murmur-dev without `--allow-production`; writes `audit_log` `replay.ran` and `job_runs`. TST-193 for normalise and gate | T-024 |
+| 2026-12-20 | T-024 | Breaker and hourly rate budget inside collect (`core/pipeline/breaker.ts`; RSS has no breaker, ADR-027); `topic_sources.last_success_at`; `source_status()` for members; Sources page; `/ops/sources` behind `OPERATOR_USER_IDS` (non-operators get the not-found page, HTTP 200 since it streams; no data); `DegradedAlert` in `AppShell`. Checked by rendering the pages locally with a minted a@test session; not checked at 390 and 1280 wide (no browser here) | T-025 |

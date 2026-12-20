@@ -88,7 +88,8 @@ single-region. If `pg_net` isn't available (UNVERIFIED), T-014 picks another pro
 ## Runbooks
 
 ### RB-01 Source down
-1. Open the operator source-health view: breaker state, last error, last success.
+1. Open the operator source-health view, `/ops/sources`: breaker state, last error, last success,
+   failing and dead pairs, requests this hour. Only users in `OPERATOR_USER_IDS` can see it.
 2. Check the provider's status or terms ([integrations.md](integrations.md)). 429 or quota → wait;
    the breaker probes on its own. Auth (401 or 403) → check credentials or approval.
 3. Parse errors → capture the payload from `raw_payloads`, add it as a fixture, fix the adapter,

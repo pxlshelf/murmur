@@ -48,7 +48,7 @@ Test IDs trace to requirements ([prd.md](prd.md)) and features ([features.md](fe
 | TST-030 | Silent-failure suite: every failure path (adapter, stage, AI, send, deletion) writes a failed `job_runs` row or item status, and the watchdog raises its alert | R3 (NFR-003), NFR-015 | 1–4 |
 | TST-040 | Freshness: fixed-clock pipeline run computes the SLI correctly; canary end-to-end in dev | R4 (NFR-004) | 2 |
 | TST-050 | Outbox: one alert per Topic and post across re-scores; crash after provider accept → no duplicate email (idempotency key); wrong-Topic guard; permanent error disables the channel | R5 (NFR-005), REQ-050–053 | 4 |
-| TST-060 | Fault injection: each source down, AI down, Resend down; inbox and other sources keep working; degraded alert names the missing piece | R6 (NFR-006), REQ-044 | 2–4 |
+| TST-060 | Fault injection: each source down, AI down, Resend down; inbox and other sources keep working; degraded alert names the missing piece. Sources part built in T-024: `core/pipeline/collect.test.ts` (breaker and budget inside collect), `core/domain/source-health.test.ts` (what the alert names), `supabase/tests/source_health.test.sql` (who may read it) | R6 (NFR-006), REQ-044 | 2–4 |
 | TST-061 | AI failure mapping: timeout, 429, 529, 500, invalid JSON, `stop_reason` refusal or `max_tokens`, batch `expired` → `rules_only` with reason | REQ-032 | 3 |
 | TST-070 | Health endpoint: 200 when healthy, 503 when the DB is unreachable, `degraded` when watchdog is silent | R7 (NFR-007) | 1 |
 | TST-071 | Load test ([below](#load-test)) | R7, NFR-014 | 5 |

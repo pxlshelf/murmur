@@ -213,14 +213,14 @@ isOneToOne: false
                   ]
                 },"topic_sources": {
                   Row: {
-                    "attempts": number,"config": NonNullable<Json>,"config_hash": string,"created_at": string,"cursor": Json | null,"enabled": boolean,"etag": string | null,"id": string,"last_error": string | null,"last_modified": string | null,"locked_by": string | null,"locked_until": string | null,"next_collect_at": string,"source": string,"status": string,"topic_id": string,"workspace_id": string
+                    "attempts": number,"config": NonNullable<Json>,"config_hash": string,"created_at": string,"cursor": Json | null,"enabled": boolean,"etag": string | null,"id": string,"last_error": string | null,"last_modified": string | null,"last_success_at": string | null,"locked_by": string | null,"locked_until": string | null,"next_collect_at": string,"source": string,"status": string,"topic_id": string,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"config"?: NonNullable<Json>,"config_hash"?: never,"created_at"?: string,"cursor"?: Json | null,"enabled"?: boolean,"etag"?: string | null,"id"?: string,"last_error"?: string | null,"last_modified"?: string | null,"locked_by"?: string | null,"locked_until"?: string | null,"next_collect_at"?: string,"source": string,"status"?: string,"topic_id": string,"workspace_id": string
+                    "attempts"?: number,"config"?: NonNullable<Json>,"config_hash"?: never,"created_at"?: string,"cursor"?: Json | null,"enabled"?: boolean,"etag"?: string | null,"id"?: string,"last_error"?: string | null,"last_modified"?: string | null,"last_success_at"?: string | null,"locked_by"?: string | null,"locked_until"?: string | null,"next_collect_at"?: string,"source": string,"status"?: string,"topic_id": string,"workspace_id": string
                   }
                   Update: {
-                    "attempts"?: number,"config"?: NonNullable<Json>,"config_hash"?: never,"created_at"?: string,"cursor"?: Json | null,"enabled"?: boolean,"etag"?: string | null,"id"?: string,"last_error"?: string | null,"last_modified"?: string | null,"locked_by"?: string | null,"locked_until"?: string | null,"next_collect_at"?: string,"source"?: string,"status"?: string,"topic_id"?: string,"workspace_id"?: string
+                    "attempts"?: number,"config"?: NonNullable<Json>,"config_hash"?: never,"created_at"?: string,"cursor"?: Json | null,"enabled"?: boolean,"etag"?: string | null,"id"?: string,"last_error"?: string | null,"last_modified"?: string | null,"last_success_at"?: string | null,"locked_by"?: string | null,"locked_until"?: string | null,"next_collect_at"?: string,"source"?: string,"status"?: string,"topic_id"?: string,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -350,6 +350,11 @@ isOneToOne: false
                            },
 "set_member_role":
 { Args: { "new_role": string,"target": string,"ws": string }; Returns: undefined
+                           },
+"source_status":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "breaker": string,"rate_limited": boolean,"since": string,"source": string
+            }[]
                            },
 "store_fetch":
 { Args: { "p_fetched_at": string,"p_payload": Json,"p_posts": Json,"p_request_key": string,"p_run": string,"p_source": string }; Returns: number
