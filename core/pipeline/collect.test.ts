@@ -2,6 +2,7 @@
 // supabase/tests/collect.test.sql and collect.db.test.ts.
 import {describe, expect, it} from 'vitest';
 import type {FetchResult, SourceAdapter, TopicQuery} from '../adapters/types';
+import {initialRow, type SourceRow} from './breaker';
 import {collect, type Claimed, type CollectStore} from './collect';
 import {backoffMs, MAX_ATTEMPTS} from './retry';
 
@@ -14,14 +15,17 @@ function item(over: Partial<Claimed> = {}): Claimed {
     attempts: 0, terms: ['supabase'], ...over};
 }
 
-function fakeStore(items: Claimed[], locked = true) {
-  const calls = {saved: 0, posts: [] as number[], updates: [] as [string, Record<string, unknown>][], released: false, claimed: false};
+function fakeStore(items: Claimed[], locked = true, sources: SourceRow[] = []) {
+  const calls = {saved: 0, posts: [] as number[], updates: [] as [string, Record<string, unknown>][], released: false, claimed: false,
+    sources: [] as SourceRow[]};
   const store: CollectStore = {
     tryLock: async () => locked,
     releaseLock: async () => void (calls.released = true),
     claim: async () => ((calls.claimed = true), items),
     saveFetch: async (_p, posts) => void (calls.saved++, calls.posts.push(posts.length)),
     update: async (id, _run, patch) => void calls.updates.push([id, patch]),
+    sourceRows: async () => sources,
+    saveSourceRows: async (rows) => void (calls.sources = rows),
   };
   return {store, calls};
 }
@@ -61,7 +65,7 @@ describe('collect', () => {
     expect(seen).toEqual([{terms: ['supabase'], feed: undefined}]);
     expect(calls.saved).toBe(2);
     expect(calls.updates).toEqual([['p1', {
-      locked_until: null, locked_by: null, attempts: 0, last_error: null,
+      locked_until: null, locked_by: null, attempts: 0, last_error: null, last_success_at: new Date(NOW).toISOString(),
       next_collect_at: new Date(NOW + 60 * MIN).toISOString(), cursor: '2026-12-19T23:00:00.000Z',
     }]]);
     expect(calls.released).toBe(true);
@@ -139,5 +143,59 @@ describe('backoffMs (TST-192)', () => {
     expect([1, 2, 3, 6, 7, 20].map((a) => backoffMs(a, mid))).toEqual([60_000, 120_000, 240_000, 1_920_000, 3_600_000, 3_600_000]);
     expect(backoffMs(1, () => 0)).toBe(30_000);
     expect(backoffMs(1, () => 0.999999)).toBeCloseTo(90_000, -1);
+  });
+});
+
+describe('collect with the breaker and the rate budget (T-024)', () => {
+  const open = (over: Partial<SourceRow> = {}): SourceRow => ({...initialRow('hn'), breaker: 'open', consecutive_failures: 5,
+    opened_at: new Date(NOW - 10 * MIN).toISOString(), next_probe_at: new Date(NOW + 5 * MIN).toISOString(), ...over});
+
+  it('an open breaker skips its pairs until the probe time, without counting a failure', async () => {
+    const seen: TopicQuery[] = [];
+    const {store, calls} = fakeStore([item()], true, [open()]);
+    expect(await collect(deps(store, fakeAdapter({payloads: []}, seen)))).toMatchObject({items_out: 0, items_failed: 0});
+    expect(seen).toEqual([]);
+    expect(calls.updates).toEqual([['p1', {locked_until: null, locked_by: null, next_collect_at: new Date(NOW + 5 * MIN).toISOString()}]]);
+  });
+
+  it('past the probe time one pair probes: success closes the breaker and the next pairs run', async () => {
+    const seen: TopicQuery[] = [];
+    const {store, calls} = fakeStore([item(), item({id: 'p2'})], true, [open({next_probe_at: new Date(NOW - MIN).toISOString()})]);
+    await collect(deps(store, fakeAdapter({payloads: []}, seen)));
+    expect(seen).toHaveLength(2);
+    expect(calls.sources).toMatchObject([{source: 'hn', breaker: 'closed', consecutive_failures: 0, last_success_at: new Date(NOW).toISOString()}]);
+  });
+
+  it('a failed probe opens it again and the other pairs wait', async () => {
+    const seen: TopicQuery[] = [];
+    const {store, calls} = fakeStore([item(), item({id: 'p2'})], true, [open({next_probe_at: new Date(NOW - MIN).toISOString()})]);
+    await collect(deps(store, fakeAdapter(new Error('hn answered 500'), seen)));
+    expect(seen).toHaveLength(1);
+    expect(calls.sources[0]).toMatchObject({breaker: 'open', last_error: 'hn answered 500', next_probe_at: new Date(NOW + 15 * MIN).toISOString()});
+    expect(calls.updates[1][1]).toMatchObject({next_collect_at: new Date(NOW + 15 * MIN).toISOString()});
+  });
+
+  it('5 failing pairs in one run open the breaker; a rate limit opens it at once', async () => {
+    const five = fakeStore([1, 2, 3, 4, 5, 6].map((n) => item({id: `p${n}`})));
+    await collect(deps(five.store, fakeAdapter(new Error('hn answered 503'))));
+    expect(five.calls.sources[0]).toMatchObject({breaker: 'open', consecutive_failures: 5});
+    expect(five.calls.updates[5][1]).not.toHaveProperty('attempts'); // the 6th waited, it didn't fail
+
+    const limited = fakeStore([item()]);
+    await collect(deps(limited.store, fakeAdapter({payloads: [], rateLimit: {retryAfterS: 60}})));
+    expect(limited.calls.sources[0]).toMatchObject({breaker: 'open', last_error: 'rate limited'});
+  });
+
+  it('spends no more than the hour has left, and records what it used', async () => {
+    let asked = 0;
+    const greedy: SourceAdapter = {...fakeAdapter({payloads: []}), search: async (_q, _s, budget) => {
+      while (budget.take()) asked++;
+      return {payloads: []};
+    }};
+    const almost = {...initialRow('hn'), window_started_at: new Date(NOW - 10 * MIN).toISOString(), requests_in_window: 997};
+    const {store, calls} = fakeStore([item()], true, [almost]);
+    await collect(deps(store, greedy));
+    expect(asked).toBe(3);
+    expect(calls.sources[0]).toMatchObject({requests_in_window: 1000});
   });
 });

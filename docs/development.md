@@ -32,7 +32,7 @@ re-includes only `.env.example`.
 | `RESEND_WEBHOOK_SECRET` | app route handler | **Yes** |
 | `TOKEN_ENCRYPTION_KEY` | Edge Functions and server (encrypts webhook URLs, later OAuth tokens) | **Yes** |
 | `OPS_SLACK_WEBHOOK_URL` | Edge Functions | **Yes** |
-| `OPERATOR_USER_IDS` | server | No |
+| `OPERATOR_USER_IDS` | server. Comma-separated user ids that may open `/ops/*`; empty means nobody | No |
 | `APP_BASE_URL` | server, Edge Functions (links in alerts) | No |
 | `YOUTUBE_API_KEY`, `BLUESKY_*`, `REDDIT_*` | Edge Functions (Phase 4) | **Yes** |
 

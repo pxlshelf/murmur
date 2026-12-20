@@ -198,8 +198,8 @@ Layer 3 (`components/murmur/`):
 | `PostRow` | Table row cells | Score, bucket, intent, title, source, relative time |
 | `PostText` | plain text + Truncate | **Renders untrusted text as plain text only** |
 | `PostDetail` | Sheet + Data list + `SignalBreakdown` | Why and next step; feedback buttons |
-| `SourceHealthStatus` | Status | From the meaning map |
-| `DegradedAlert` | Alert (`placement="page"`, `status="warn"` or `"fail"`) | Merges all degraded dependencies into one alert |
+| `SourceHealthStatus` | Status | From the meaning map (`sourceStateMeaning`; built in T-024 as a plain `Status` with the map's word, no wrapper) |
+| `DegradedAlert` | Alert (`placement="page"`, `status="warn"` or `"fail"`) | Merges all degraded dependencies into one alert. Built in T-024: `components/murmur/degraded-alert.tsx`, rendered by `AppShell` under the top bar on every page |
 | `ThemeSwitch` | Segmented control | D6 override |
 | `FeedbackButtons` | Button (secondary) | "Mark useful", "Mark not useful" |
 
