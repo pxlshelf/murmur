@@ -247,6 +247,12 @@ PROPOSED (pitch), enforced by the `retention` job (REQ-073):
 | `outbox` | 90 days after `sent_at` or `dead` | Deleted |
 | `audit_log` | 2 years (ASSUMED) | Deleted |
 
+Built in T-027 for `raw_payloads` only: `run_retention()` runs daily at 03:00 UTC from pg_cron, as
+SQL (no Edge Function, since it is pure database work). It deletes payloads fetched more than 30
+days ago (at most 20,000 a run) and writes a `retention` row in `job_runs`; a failure deletes
+nothing and records why. Posts made from a deleted payload stay, with `raw_payload_id` set to
+null. The other rows in this table come with their tables (Phase 3 and 4).
+
 **Size watch:** the database limit on Supabase Free is 500 MB ([integrations.md](integrations.md#supabase)).
 `watchdog` checks `pg_database_size` daily and alerts at 70% ([RB-08](operations.md#rb-08-database-near-size-limit)).
 
