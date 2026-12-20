@@ -166,8 +166,9 @@ also checks that the function bundles `core/` (ADR-010).
 posts in one transaction (`store_fetch`). **T-021 is done:** the `process` job (every 5 minutes)
 dedupes posts into stories with `dedupe_posts`. Locally, collect stored 977 posts and process gave
 500 of them stories in one run. **T-022 is done:** `process` then gates the deduped posts into
-Topics (`topic_posts`). Locally, 663 posts gave 418 topic posts. Next is **T-023: Replay and
-backfill**. Full row in
+Topics (`topic_posts`). Locally, 663 posts gave 418 topic posts. **T-023 is done:** `npm run replay -- --stage
+normalise|gate --from … --to …` (see RB-02 in operations.md). Next is **T-024: Breaker, rate
+budget and source health**. Full row in
 [roadmap.md](roadmap.md#phase-2-tasks).
 
 **OD-19 decided:** Google News RSS is on while Murmur is in personal use (flag
@@ -184,16 +185,15 @@ at `migration up` with "Connection terminated unexpectedly" right after its `db 
 passed on the third try. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
-Exact prompt to start T-023:
+Exact prompt to start T-024:
 
 ```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-023 row in docs/roadmap.md,
-REQ-025, REQ-112 and TST-193 in docs/prd.md and docs/testing.md, ADR-026 and the pipeline part
-of docs/architecture.md. Branch t-023-replay from main. Build replay from stored raw payloads
-(re-run normalise through store_fetch, then reset later stages so process redoes them) and a
-backfill for a new Topic (gate already-deduped posts against it). It must refuse a non-local or
-non-dev URL without an explicit flag. Keep it the smallest thing that passes TST-193. Run npm run
-verify, update the docs in plain words, and open one PR.
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-024 row in docs/roadmap.md,
+REQ-044, REQ-045, REQ-110 and NFR-006 in docs/prd.md, the failure modes and breaker parts of
+docs/architecture.md, the source_state part of docs/data-model.md, docs/design-system.md and the
+quartz skill. Branch t-024-breaker from main. Build the breaker and rate budget on source_state
+inside collect (core/pipeline/breaker.ts), then the user Sources page and DegradedAlert from
+Quartz components only. Run npm run verify, update the docs in plain words, and open one PR.
 ```
 
 ## Verification commands
@@ -286,3 +286,4 @@ No blockers. These need checking before the task named:
 | 2026-12-20 | T-020 | Normalise inside collect (ADR-026): `store_fetch` stores the payload, upserts posts (rewrites only real changes) and engagement snapshots in one transaction; unreadable payloads are kept and fail the pair; `canonicalUrl()`; `language` from the feed. TST-190 for normalise proven to fail without the "only if changed" rule. ADR-025 accepted (PR #24). Founder: "merge on your own" for this run | T-021 |
 | 2026-12-20 | T-021 | `dedupe_posts` (same url_hash, else trigram ≥ 0.8 within 48 h, else a new story; one transaction under an advisory lock); `process` Edge Function every 5 min; shared `_shared/job.ts` key check (collect uses it too); unused `_shared/http.ts` removed. 10 pgTAP checks, 48 h test proven to fail without the window. Locally: 977 posts collected, 500 deduped in one run. Found: the local Edge runtime needs a restart to see new files | T-022 |
 | 2026-12-20 | T-022 | Gate rules once in `core/domain/gate.ts` (case and accents ignored, whole words, phrases across spaces, excludes anywhere, keyword before competitor); `matchBatch` checks only Topics that collect from the post's source and feed; `posts_to_gate` and `save_gate` (once, TST-190); `process` takes the job lock. Locally 663 posts → 418 topic posts. Found: the first `collect` after a cold start of the local Edge runtime hit the CPU limit once and was killed, leaving its `job_runs` row `running` (two fresh runs then took 6–7 s and passed). Normalise costs about 100 ms, so it isn't the cause. Stuck `running` rows wait for the watchdog (T-025) | T-023 |
+| 2026-12-20 | T-023 | `npm run replay` (`scripts/replay.mts`, `core/pipeline/replay.ts`): `normalise` re-stores raw payloads in a range through `store_fetch` (rewrites only real changes); `gate` requeues posts so `process` regates them, which is also the backfill for a new Topic. No dedupe replay (would double-count stories). Refuses hosts other than local and murmur-dev without `--allow-production`; writes `audit_log` `replay.ran` and `job_runs`. TST-193 for normalise and gate | T-024 |

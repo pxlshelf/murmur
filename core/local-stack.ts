@@ -1,4 +1,4 @@
-// Tests only: the local Supabase stack's URL and secret key (sb_secret_…), from `supabase status`.
+// Tests and local scripts only: the local Supabase stack's URL and secret key (sb_secret_…), from `supabase status`.
 // The local keys are fixed demo values, never real secrets.
 import {execFileSync} from 'node:child_process';
 

@@ -99,8 +99,19 @@ single-region. If `pg_net` isn't available (UNVERIFIED), T-014 picks another pro
 ### RB-02 Dead letters growing
 1. `v_dead_letters`: group by stage and `last_error`.
 2. Fix the cause in code, with a test reproducing the error from the stored payload.
-3. Replay from the operator view or `replay --stage … --from … --to …` (dev first; prod needs the
-   founder's go-ahead). Replays are logged in `audit_log`.
+3. Replay from the operator view (not built yet) or
+   `npm run replay -- --stage normalise|gate --from <date> --to <date>`. Dev first. The script
+   refuses any host but the local stack and murmur-dev unless you add `--allow-production`, and
+   prod needs the founder's go-ahead. Each replay writes an `audit_log` row (`replay.ran`) and a
+   `job_runs` row (`replay`).
+   - `normalise` reads the raw payloads fetched in the range and stores their posts again. Only
+     posts that really changed are rewritten; payloads that still can't be read are counted in
+     `items_failed`.
+   - `gate` puts the posts first seen in the range back in the gate queue, and the next `process`
+     run gates them again. Only new matches are added, so this is also how a new Topic gets
+     earlier posts (backfill).
+   - Dedupe has no replay: running it again would count posts into their stories twice.
+   - A dead `topic_sources` pair is replayed with `replay_topic_source(id, actor)` (T-019).
 
 ### RB-03 AI failing
 1. `ai_labels` status counts for the last hour. Claude 429 → lower the batch size or concurrency.
