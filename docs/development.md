@@ -107,6 +107,9 @@ editor (Studio, http://127.0.0.1:54323). This calls the live HN API and feeds.
 function answers 404 "Function not found", and a new imported file gives a 503 `BOOT_ERROR`. Its
 logs say which file: `docker logs supabase_edge_runtime_murmur`.
 
+**Run `npx supabase db reset` before `npm run verify` after a local collect.** Collected posts
+make real stories in Workspace A, and the RLS test that counts story rows then fails.
+
 **murmur-dev (founder, once):**
 1. GitHub → Settings → Secrets and variables → Actions: add `SUPABASE_ACCESS_TOKEN`, a token
    from https://supabase.com/dashboard/account/tokens. Never paste it into a chat.

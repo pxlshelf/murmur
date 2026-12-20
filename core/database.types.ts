@@ -331,6 +331,11 @@ isOneToOne: false
 "is_member":
 { Args: { "min_role"?: string,"ws": string }; Returns: boolean
                            },
+"posts_to_gate":
+{ Args: { "p_limit": number }; Returns: {
+              "body": string,"feed": string,"id": string,"source": string,"title": string
+            }[]
+                           },
 "release_job_lock":
 { Args: { "p_holder": string,"p_job": string }; Returns: undefined
                            },
@@ -339,6 +344,9 @@ isOneToOne: false
                            },
 "replay_topic_source":
 { Args: { "p_actor": string,"p_id": string }; Returns: undefined
+                           },
+"save_gate":
+{ Args: { "p_matches": Json,"p_posts": (string)[] }; Returns: number
                            },
 "set_member_role":
 { Args: { "new_role": string,"target": string,"ws": string }; Returns: undefined

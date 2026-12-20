@@ -68,7 +68,7 @@ Test IDs trace to requirements ([prd.md](prd.md)) and features ([features.md](fe
 | TST-192 | Retries: fake clock; backoff grows with jitter; exhausted attempts → `dead`; replay resets and logs to `audit_log`. Built for `collect` (T-019): `core/pipeline/collect.test.ts` and `supabase/tests/collect.test.sql` | REQ-112 | 2 |
 | TST-193 | Replay: replaying normalise over a range reproduces the same posts; replaying score writes new rows and keeps history | REQ-025 | 2 |
 | TST-194 | Feature flag flip changes job behaviour on the next run without a deploy. **Built in T-012:** `core/flags.test.ts` flips a flag in the local table between two runs of a fake job | REQ-115 | 1 |
-| TST-195 | Gate rules: phrases, case, word boundaries, excludes, competitors | REQ-028 | 2 |
+| TST-195 | Gate rules: phrases, case, word boundaries, excludes, competitors. Built in T-022: `core/domain/gate.test.ts`, plus `core/pipeline/gate.test.ts` (which Topics may see a post) and `supabase/tests/gate.test.sql` (saved once, TST-190) | REQ-028 | 2 |
 | TST-196 | Scoring units: each signal, missing-signal renormalisation, bucket boundaries 49/50 and 74/75, the worked examples in prd.md | REQ-030, REQ-031 | 3 |
 | TST-197 | Auth and workspace flows: sign-up creates workspace and owner; invite, accept, remove; last owner can't be removed | REQ-001–004 | 1 |
 | TST-198 | Topic validation and CRUD, including delete removing the Topic's posts from the inbox | REQ-010, REQ-013 | 3 |
