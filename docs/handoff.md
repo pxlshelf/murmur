@@ -161,7 +161,10 @@ row; cron auth) was accepted by the founder on 2026-12-20.
 deploys Edge Functions); add the two Vault secrets in murmur-dev's SQL editor. The first deploy
 also checks that the function bundles `core/` (ADR-010).
 
-Then **T-020: Normalise**. Full row in [roadmap.md](roadmap.md#phase-2-tasks).
+**T-020 is done** (normalise inside `collect`,
+[ADR-026](decisions/ADR-026-normalise-in-collect.md)): each response is stored and turned into
+posts in one transaction (`store_fetch`). Next is **T-021: Dedupe and stories**. Full row in
+[roadmap.md](roadmap.md#phase-2-tasks).
 
 **OD-19 decided:** Google News RSS is on while Murmur is in personal use (flag
 `source.google_news_rss`, set by migration `20261219182042_google_news_flag.sql`). Turn it off or
@@ -175,16 +178,17 @@ dropped a connection ("Connection terminated unexpectedly") right after a reset.
 it was never captured. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
-Exact prompt to start T-020:
+Exact prompt to start T-021:
 
 ```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-020 row in docs/roadmap.md, the
-pipeline part of docs/architecture.md (item states, leases, retries, idempotent writes) and the
-posts and raw_payloads parts of docs/data-model.md. Branch t-020-normalise from main. Build the
-process job's normalise stage on core/pipeline/collect.ts's pattern: job lock, leased items,
-backoff from core/pipeline/retry.ts, dead letters, a job_runs row per run. Use each adapter's
-normalise(); upsert posts on (source, external_id) and engagement snapshots idempotently (TST-190).
-Run npm run verify, update the docs in plain words, and open one PR.
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-021 row in docs/roadmap.md, the
+pipeline part of docs/architecture.md (item states, leases, retries, idempotent writes), ADR-025,
+ADR-026 and the posts and stories parts of docs/data-model.md. Branch t-021-dedupe from main.
+Build the process job (dedupe and stories) on core/pipeline/collect.ts's pattern: pg_cron every
+5 min, job lock, posts leased with SKIP LOCKED (stage normalised → deduped), backoff from
+core/pipeline/retry.ts, dead letters, a job_runs row per run. Same url_hash = same story; near
+duplicate titles within 48 h (trigram similarity ≥ 0.8, PROPOSED) join a story. TST-190 for
+dedupe. Run npm run verify, update the docs in plain words, and open one PR.
 ```
 
 ## Verification commands
@@ -274,3 +278,4 @@ No blockers. These need checking before the task named:
 | 2026-12-19 | T-018 | RSS 2.0, RSS 1.0 and Atom adapter (regex reader, no XML library; summary only; http(s) links only); conditional GET (real 304s seen from two feeds); `feedUrl()` checks config (no private hosts; Google News only with the flag); shared helpers moved to `core/adapters/shared.ts`; 14 RSS contract tests (proven to fail when ETag or link checks break). Found: Google News feeds forbid non-personal use, so OD-19 now recommends no | T-019 |
 | 2026-12-19 | OD-19 | Founder: Google News on for personal use, removed later. Migration turns `source.google_news_rss` on; turning it off is a Phase 4 dependency | T-019 |
 | 2026-12-20 | T-019 | `collect`: migration (topic_sources work-item columns, `job_locks`, claim/lock/replay/invoke functions, pg_cron every 15 min), `core/pipeline/collect.ts` + `retry.ts`, `core/rest.ts` (secret key in `apikey` only), Edge Function `collect` (checks the key itself), Deploy database now deploys functions too. 9 unit + 2 local-DB tests, 14 pgTAP checks; RLS suite 15 tables (plan 144). Locally: cron fired every 15 min, collect stored HN, blog and Google News payloads; a wrong key gets 401. ADR-025 accepted (founder, 2026-12-20) | T-020 |
+| 2026-12-20 | T-020 | Normalise inside collect (ADR-026): `store_fetch` stores the payload, upserts posts (rewrites only real changes) and engagement snapshots in one transaction; unreadable payloads are kept and fail the pair; `canonicalUrl()`; `language` from the feed. TST-190 for normalise proven to fail without the "only if changed" rule. ADR-025 accepted (PR #24). Founder: "merge on your own" for this run | T-021 |

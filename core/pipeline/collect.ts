@@ -1,5 +1,6 @@
 // The `collect` job (architecture.md "Jobs and schedules"): for each due Topic × source pair,
-// search the source, store the raw payloads, and move the pair's cursor and next time on.
+// search the source, store the raw payloads and the posts made from them (normalise, ADR-026),
+// and move the pair's cursor and next time on.
 // One run at a time (job lock); each pair is leased to one run (SKIP LOCKED); a failed pair
 // backs off and becomes a dead letter after MAX_ATTEMPTS.collect tries (TST-191, TST-192).
 import type {Json} from '../database.types.ts';
@@ -9,6 +10,7 @@ import type {Feed, FetchResult, RateBudget, RawPayload, SourceAdapter} from '../
 import {createFlags, restFlagLoader} from '../flags.ts';
 import {redact, type Logger} from '../log.ts';
 import {restClient} from '../rest.ts';
+import {toPostRows, type PostRow} from './normalise.ts';
 import {backoffMs, MAX_ATTEMPTS} from './retry.ts';
 import {restRunStore, runJob, type RunCounts} from './run.ts';
 
@@ -22,7 +24,8 @@ export type CollectStore = {
   tryLock(run: string): Promise<boolean>;
   releaseLock(run: string): Promise<void>;
   claim(run: string, limit: number): Promise<Claimed[]>;
-  savePayloads(payloads: RawPayload[], run: string): Promise<void>;
+  /** Stores one response and its posts in one transaction (store_fetch); re-running changes nothing. */
+  saveFetch(payload: RawPayload, posts: PostRow[], run: string): Promise<void>;
   /** Changes a pair only while this run still holds its lease. */
   update(id: string, run: string, patch: Record<string, Json>): Promise<void>;
 };
@@ -110,7 +113,19 @@ async function collectOne(d: CollectDeps, item: Claimed, budget: RateBudget, now
   if (Number.isNaN(since.getTime())) throw new Error('cursor is not a time');
 
   const r: FetchResult = await adapter.search({terms: item.terms, feed}, since, budget, signal);
-  if (r.payloads.length) await d.store.savePayloads(r.payloads, d.runId);
+  for (const p of r.payloads) {
+    // A payload the adapter can't read is still stored (REQ-025: replay after the parser is
+    // fixed), with no posts; then the pair fails, so the shape change shows.
+    let rows: PostRow[] = [];
+    let unreadable: unknown;
+    try {
+      rows = toPostRows(adapter.normalise(p));
+    } catch (err) {
+      unreadable = err;
+    }
+    await d.store.saveFetch(p, rows, d.runId);
+    if (unreadable) throw unreadable;
+  }
   await d.store.update(item.id, d.runId, {
     ...RELEASE, attempts: 0,
     // A rate limit is the source's state, not this pair's fault: wait, but don't count it (breaker: T-024).
@@ -121,11 +136,6 @@ async function collectOne(d: CollectDeps, item: Claimed, budget: RateBudget, now
   });
 }
 
-async function sha256(text: string): Promise<string> {
-  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 export function restCollectStore(supabaseUrl: string, secretKey: string): CollectStore {
   const rest = restClient(supabaseUrl, secretKey);
   const rpc = async (fn: string, body: object) => (await rest(`rpc/${fn}`, {method: 'POST', body})).json();
@@ -133,14 +143,9 @@ export function restCollectStore(supabaseUrl: string, secretKey: string): Collec
     tryLock: async (run) => (await rpc('try_job_lock', {p_job: 'collect', p_holder: run, p_ttl_s: LOCK_S})) === true,
     releaseLock: async (run) => void (await rest('rpc/release_job_lock', {method: 'POST', body: {p_job: 'collect', p_holder: run}})),
     claim: async (run, limit) => (await rpc('claim_topic_sources', {p_run: run, p_limit: limit, p_lease_s: LOCK_S})) as Claimed[],
-    async savePayloads(payloads, run) {
-      const rows = await Promise.all(payloads.map(async (p) => ({
-        source: p.source, request_key: p.requestKey, fetched_at: p.fetchedAt, payload: p.payload, job_run_id: run,
-        content_hash: await sha256(JSON.stringify(p.payload)),
-      })));
-      // The same response fetched twice is stored once (idempotent, architecture.md).
-      await rest('raw_payloads?on_conflict=source,request_key,content_hash', {
-        method: 'POST', body: rows, prefer: 'resolution=ignore-duplicates,return=minimal',
+    async saveFetch(p, posts, run) {
+      await rpc('store_fetch', {
+        p_run: run, p_source: p.source, p_request_key: p.requestKey, p_fetched_at: p.fetchedAt, p_payload: p.payload, p_posts: posts,
       });
     },
     async update(id, run, patch) {

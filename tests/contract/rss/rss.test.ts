@@ -58,6 +58,7 @@ describe('RSS adapter (TST-100)', () => {
       title: 'Supabase MCP now supports managed authorization in ChatGPT',
       body: 'Admins can enable automatic sign-in to Supabase for their teams in ChatGPT, using OpenAI or Okta. In beta on ChatGPT Business and Enterprise.',
       publishedAt: '2026-12-17T07:00:00.000Z',
+      language: 'en',
       engagement: {},
     });
   });
@@ -75,7 +76,7 @@ describe('RSS adapter (TST-100)', () => {
     expect(posts).toHaveLength(2);
     expect(posts[0]).toMatchObject({
       canonicalUrl: 'https://github.com/supabase/supabase/releases/tag/self-hosted%2Fv0.8.6',
-      title: 'self-hosted/v0.8.6', authorHandle: 'aantti', body: null, publishedAt: '2026-11-30T15:49:05.000Z',
+      title: 'self-hosted/v0.8.6', authorHandle: 'aantti', body: null, publishedAt: '2026-11-30T15:49:05.000Z', language: 'en-US',
     });
   });
 
@@ -83,6 +84,7 @@ describe('RSS adapter (TST-100)', () => {
     const [first] = rss.normalise(raw(fixture('google-news.xml')));
     expect(first.title).toBe('Neon vs Supabase: $0.106 CU-Hour vs $25 Pro Plan - shattered.io');
     expect(first.authorHandle).toBe('shattered.io');
+    expect(first.language).toBe('en-US');
     expect(first.body).toBe('Neon vs Supabase: $0.106 CU-Hour vs $25 Pro Plan  shattered.io');
     expect(first.canonicalUrl).toMatch(/^https:\/\/news\.google\.com\/rss\/articles\//);
   });
@@ -98,7 +100,7 @@ describe('RSS adapter (TST-100)', () => {
     </channel></rss>`;
     expect(rss.normalise(raw(feed))).toEqual([{
       externalId: 'https://example.com/post/1', canonicalUrl: 'https://example.com/post/1', authorHandle: null,
-      title: 'Big &#99999999; news', body: null, publishedAt: '2026-12-19T10:00:00.000Z', engagement: {},
+      title: 'Big &#99999999; news', body: null, publishedAt: '2026-12-19T10:00:00.000Z', language: null, engagement: {},
     }]);
   });
 

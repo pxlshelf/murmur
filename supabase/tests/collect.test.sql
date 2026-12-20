@@ -2,7 +2,7 @@
 -- replay with an audit row). The concurrent-claim half of TST-191 is core/pipeline/collect.db.test.ts.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 select set_config('t.a', (select id::text from public.workspaces where name = 'Workspace A'), true);
 update public.topic_sources set enabled = false; -- only this file's pairs below are due
@@ -59,6 +59,8 @@ select throws_like($$select public.replay_topic_source('c1000000-0000-0000-0000-
 set local role authenticated;
 select throws_like($$select public.claim_topic_sources(gen_random_uuid(), 10, 300)$$,
   '%permission denied%', 'signed-in users cannot claim work');
+select throws_like($$select public.store_fetch(gen_random_uuid(), 'hn', 'k', now(), '{}', '[]')$$,
+  '%permission denied%', 'signed-in users cannot write posts');
 
 select * from finish();
 rollback;

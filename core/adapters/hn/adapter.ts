@@ -63,6 +63,7 @@ function toPost(h: Hit): NormalisedPost {
     title: kind === 'story' ? (h.title ?? null) : null,
     body: html ? htmlToText(html) : null,
     publishedAt: new Date(h.created_at_i * 1000).toISOString(),
+    language: null, // HN doesn't say
     engagement,
   };
 }
