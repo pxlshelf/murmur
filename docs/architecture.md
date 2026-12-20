@@ -179,7 +179,7 @@ stops well before the 150 s Free wall-clock limit and 2 s CPU limit.
 | Job | Schedule | Batch per run | Does |
 |---|---|---|---|
 | `collect` | every 15 min | Topic × source pairs that are due (interval per source: HN and RSS 60 min; YouTube 360 min; Bluesky 60 min) | Search, store raw payloads, normalise into posts, advance cursors |
-| `process` | every 5 min | 500 posts | Dedupe, stories, gate → topic posts (normalise happens in `collect`, ADR-026). Dedupe built in T-021: one database call, `dedupe_posts` |
+| `process` | every 5 min | 500 posts | Dedupe, stories, gate → topic posts (normalise happens in `collect`, ADR-026). Dedupe built in T-021: one database call, `dedupe_posts`. Gate built in T-022: rules in `core/domain/gate.ts`; a post is checked only against Topics that collect from its source (for RSS, from the same feed); `items_in` = posts gated, `items_out` = topic posts made |
 | `label-submit` | every 15 min | Up to 1,000 topic posts | Spend check, then one Batch API request |
 | `label-collect` | every 10 min | Open batches | Store results; past the 60 min deadline → `rules_only` |
 | `score` | every 5 min | 500 topic posts | Score, bucket; write outbox rows in the same transaction |
