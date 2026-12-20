@@ -128,6 +128,10 @@ the `score` stage in the same transaction).
 Dead letters are not a separate table: they are rows with `status = 'dead'` in `posts`,
 `topic_posts` and `outbox`, exposed through the operator view `v_dead_letters`.
 
+Built in T-026: `v_dead_letters` (stage, id, workspace, topic, source, config, attempts,
+last_error), service role only. Today it lists dead `topic_sources` pairs (stage `collect`), the
+only items that can die so far. Add a `union all` arm when a later stage gets dead items.
+
 ## RLS
 
 One `security definer` function, `is_member(ws uuid, min_role text default 'member') returns bool`,

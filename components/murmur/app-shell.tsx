@@ -4,6 +4,7 @@ import {BreadcrumbTrail} from '@/components/quartz/ui/breadcrumb';
 import {degraded} from '@/core/domain/source-health';
 import {switchWorkspace, signOut} from '@/lib/server/account-actions';
 import {workspaces} from '@/lib/server/auth';
+import {isOperator} from '@/lib/server/operator-ids';
 import {supabaseServer} from '@/lib/server/supabase';
 import {AccountMenu} from './account-menu';
 import {DegradedAlert} from './degraded-alert';
@@ -33,7 +34,8 @@ export function AppShell({crumbs, children}: {crumbs: {label: string; href?: str
 
 async function Account() {
   const {me, all, current} = await workspaces();
-  return <AccountMenu email={me.email} workspaces={all} currentId={current.id} onSwitch={switchWorkspace} onSignOut={signOut} />;
+  const operator = isOperator(me.id, process.env.OPERATOR_USER_IDS);
+  return <AccountMenu email={me.email} workspaces={all} currentId={current.id} operator={operator} onSwitch={switchWorkspace} onSignOut={signOut} />;
 }
 
 async function Degraded() {

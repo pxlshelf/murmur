@@ -209,7 +209,7 @@ From `SKILL.md`, the gaps Murmur hits, and Murmur's own:
 
 | Gap | Murmur's answer |
 |---|---|
-| Retry for a failed job row (Quartz gap) | Quartz's stand-in: a `variant="secondary" size="sm"` Button naming the item ("Replay post 4812") in the row's last cell. Lives in layer 3 as `ReplayButton`. |
+| Retry for a failed job row (Quartz gap) | Quartz's stand-in: a `variant="secondary" size="sm"` Button naming the item ("Replay post 4812") in the row's last cell. Lives in layer 3 as `ReplayButton` (built in T-026, `components/murmur/replay-button.tsx`). |
 | One duration on its own (Quartz gap) | Use `formatDuration(ms)` / `formatDurations` as Quartz says (freshness and run times). |
 | Attachments on a sent message (Quartz gap) | Not hit. |
 | Sidebar for the page shell | `SKILL.md`'s page shell uses `SidebarProvider`, `Sidebar`, `SidebarInset` and `SidebarTrigger`, but no Sidebar component is in its component list. T-001 checked: the registry (83 items) has no Sidebar (`[OPEN] OD-18`). Layer 3's `AppShell` (`components/murmur/app-shell.tsx`) is the stand-in: Quartz's top bar with the breadcrumb and the list container, no sidebar yet. |
