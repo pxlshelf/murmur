@@ -170,12 +170,23 @@ Topics (`topic_posts`). Locally, 663 posts gave 418 topic posts. **T-023 is done
 normalise|gate --from … --to …` (see RB-02 in operations.md). **T-024 is done:** breaker and
 rate budget in collect ([ADR-027](decisions/ADR-027-breaker-per-upstream.md)), a Sources page
 (account menu → Sources), `/ops/sources` for operators, and the degraded alert under the top bar.
-**T-025 is waiting:** its symptom alerts need the operator Slack webhook (T-013, skipped). **T-026
+**T-013 is done:** see below. **T-026
 is done:** `/ops/dead-letters` with **Replay** (account menu → Dead letters, operators only). **T-027 is done:** raw payloads are deleted after 30 days (OD-15 decided). The size alert waits for the Slack
-webhook.
+webhook (T-025).
+
+**T-013 is done:** the `watchdog` job (every 5 minutes) posts one Slack message per job with no
+successful run for too long (`collect` 45 min, `process` 15 min, `retention` 26 h), and forgets
+it once the job succeeds. `GET /api/health` now does a database round trip and says `degraded`
+when the watchdog hasn't finished ok in 15 minutes. The founder saved `OPS_SLACK_WEBHOOK_URL` as
+an Edge Function secret on murmur-dev (2026-12-21). Checked locally with a fake Slack listener:
+three silent jobs gave three messages, the second run gave none.
+
+**Differs from the T-013 acceptance line:** if the watchdog schedule stops, health says
+`degraded`, but no Slack message is posted: the watchdog is the thing that posts, and nothing
+watches it from outside yet. An outside uptime check on `/api/health` would close that gap
+(`[OPEN]`, needs the founder: a free uptime pinger, or accept it until Phase 4).
 
 **Phase 2 is blocked on the founder.** Every task left needs something only the founder can give:
-- the Slack webhook for T-013, T-025 and the size alert;
 - the T-019 deploy steps on murmur-dev: the `SUPABASE_ACCESS_TOKEN` secret, then Deploy
   database, then the Vault secrets. Nothing collects on dev until then;
 - `SUPABASE_SECRET_KEY` and `OPERATOR_USER_IDS` in Vercel for the operator pages.
@@ -193,7 +204,7 @@ breaker table says. Change `FAILURES_TO_OPEN` if you want Down sooner. Full row 
 `source.google_news_rss`, set by migration `20261219182042_google_news_flag.sql`). Turn it off or
 remove it before the first beta workspace: that is now a Phase 4 dependency.
 
-T-013 (health and operator alerts) is **skipped for now**: it waits for a Slack webhook. T-028
+T-028
 (Sign in with Claude) is **paused**: branch `t-028-claude-sign-in`, PR #16 closed.
 
 **Known flaky (local only):** twice, `verify` failed 2 unit tests, and twice the local database
@@ -203,16 +214,16 @@ at `migration up` with "Connection terminated unexpectedly" right after its `db 
 passed on the third try. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
-Exact prompt to start T-025 (once the founder has added the operator Slack webhook):
+Exact prompt to start T-025:
 
 ```text
 Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-013 and T-025 rows in
 docs/roadmap.md, REQ-111, NFR-003, NFR-004 and TST-040 in docs/prd.md and docs/testing.md, and
-the watchdog and SLI parts of docs/operations.md and docs/architecture.md. Branch t-013-watchdog
-from main. Build T-013 first (operator Slack helper with OPS_SLACK_WEBHOOK_URL, the watchdog on
-pg_cron), then T-025 (canary Topic, freshness SLI, symptom alerts including stuck `running`
-job_runs and the DB size check at 70%). Run npm run verify, update the docs in plain words, and
-open one PR per task.
+the watchdog and SLI parts of docs/operations.md and docs/architecture.md. Branch t-025-canary
+from main. Add to the T-013 watchdog (core/ops/watchdog.ts, silent_jobs, ops_alerts): canary
+Topic, freshness SLI, symptom alerts (source down, dead letters, canary stale, stuck `running`
+job_runs) and the DB size check at 70%. Run npm run verify, update the docs in plain words, and
+open one PR.
 ```
 
 ## Verification commands
@@ -308,4 +319,5 @@ No blockers. These need checking before the task named:
 | 2026-12-20 | T-023 | `npm run replay` (`scripts/replay.mts`, `core/pipeline/replay.ts`): `normalise` re-stores raw payloads in a range through `store_fetch` (rewrites only real changes); `gate` requeues posts so `process` regates them, which is also the backfill for a new Topic. No dedupe replay (would double-count stories). Refuses hosts other than local and murmur-dev without `--allow-production`; writes `audit_log` `replay.ran` and `job_runs`. TST-193 for normalise and gate | T-024 |
 | 2026-12-20 | T-024 | Breaker and hourly rate budget inside collect (`core/pipeline/breaker.ts`; RSS has no breaker, ADR-027); `topic_sources.last_success_at`; `source_status()` for members; Sources page; `/ops/sources` behind `OPERATOR_USER_IDS` (non-operators get the not-found page, HTTP 200 since it streams; no data); `DegradedAlert` in `AppShell`. Checked by rendering the pages locally with a minted a@test session; not checked at 390 and 1280 wide (no browser here) | T-025 |
 | 2026-12-20 | T-026 | `v_dead_letters` (collect pairs for now); `/ops/dead-letters` with `ReplayButton` (Quartz coverage gap: secondary small Button naming the item) calling `replay_topic_source` with the operator as actor; operator links in the account menu. Checked: page rendered with a dead pair; the action called through Next's action endpoint returned 404 for b@test (nothing changed) and replayed for a@test with the audit row. T-025 skipped: needs the Slack webhook | T-027 |
-| 2026-12-20 | T-027 | `run_retention()` for raw payloads: 30 days, at most 20,000 a run, pg_cron daily 03:00 UTC, own `job_runs` row, failure recorded and nothing deleted. TST-202 for raw payloads. OD-15 decided by the founder: 30 days | T-025 (needs Slack) |
+| 2026-12-20 | T-027 | `run_retention()` for raw payloads: 30 days, at most 20,000 a run, pg_cron daily 03:00 UTC, own `job_runs` row, failure recorded and nothing deleted. TST-202 for raw payloads. OD-15 decided by the founder: 30 days | T-013 |
+| 2026-12-21 | T-013 | `watchdog` Edge Function on pg_cron (every 5 min): "job silent" only, one Slack message per problem (`ops_alerts`), `core/ops/alert.ts` (Slack, 10 s timeout, 2 retries); `/api/health` checks the DB through `watchdog_last_ok()` and says `degraded` after 15 min without a watchdog run. Checked locally with a fake Slack listener and next dev. Not deployed: dev deploy still waits on the T-019 steps | T-025 |

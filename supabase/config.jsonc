@@ -475,7 +475,8 @@
   // platform's JWT check is off and each job checks the key itself (_shared/job.ts).
   "functions": {
     "collect": {"verify_jwt": false},
-    "process": {"verify_jwt": false}
+    "process": {"verify_jwt": false},
+    "watchdog": {"verify_jwt": false}
   },
 
   "analytics": {

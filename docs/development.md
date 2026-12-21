@@ -72,6 +72,12 @@ local file or an agent session** ([security.md](security.md#secrets)).
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` from `npx supabase status` (`API_URL` and `ANON_KEY`; local demo
   values, not secrets). Then `npm run dev`, open http://127.0.0.1:3000, enter `a@test`, and click
   the link in Mailpit. Google sign-in isn't set up locally.
+- **The watchdog locally (T-013):** it has no Slack webhook locally, so each local run fails with
+  "OPS_SLACK_WEBHOOK_URL is not set" in `job_runs`. That's expected. To see its messages, run a
+  small local listener and serve the function with an env file outside the repo:
+  `npx supabase functions serve watchdog --env-file <file>`, where the file holds
+  `OPS_SLACK_WEBHOOK_URL=http://host.docker.internal:<port>/hook`. Never put the real webhook in
+  a local file.
 - Recorded source responses in `tests/fixtures/`; **tests never call real APIs.**
 
 ### Scheduled jobs

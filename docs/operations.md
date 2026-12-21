@@ -77,9 +77,16 @@ not on noise. Each alert names its runbook.
 | Spend cap | Any Topic or workspace ≥ 80% of its daily cap; org spend ≥ 80% of the Console limit | R8 | RB-04 |
 | Alert backlog | Act now outbox rows not sent within 15 min of `scored_at` | R5 | RB-06 |
 | Health probe failing | `/api/health` non-200 twice in a row | R7 | RB-07 |
+| Job silent | A scheduled job has no successful run for longer than its limit: `collect` 45 min, `process` 15 min, `retention` 26 h (`silent_jobs()`). **Built (T-013).** | R3 | RB-09 |
 | Watchdog silent | No `watchdog` `job_runs` row for 15 min, checked by the health endpoint, which reports `degraded` | R3 | RB-07 |
 | DB size | `pg_database_size` > 70% of plan limit | R2, R7 | RB-08 |
 | Canary stale | Canary Topic has no new post in 3 h | R4 | RB-01 |
+
+**Built so far (T-013):** the watchdog checks only "Job silent". It posts **one** message per
+problem: the table `ops_alerts` remembers what was sent, and the row goes away once the job
+succeeds again (no "fixed" message yet). It sends first and remembers after, so a failure in
+between repeats an alert rather than losing it. Without `OPS_SLACK_WEBHOOK_URL` every watchdog
+run fails and says so in `job_runs`. The other rows above come with T-025.
 
 Availability probe (R7): `watchdog` calls `GET /api/health` on production every 5 minutes and
 records the result. Single vantage point, from inside Supabase; ASSUMED good enough at 99.5%
@@ -154,6 +161,16 @@ single-region. If `pg_net` isn't available (UNVERIFIED), T-014 picks another pro
 1. Largest tables (`pg_total_relation_size`). `raw_payloads` first.
 2. Confirm the retention job ran. Shorten raw payload retention only through `[OPEN] OD-15`.
 3. Over 85% → upgrade per the cost table, with an ADR.
+
+### RB-09 Job silent
+1. Look at the job's last runs: `select status, error, started_at from job_runs where job = '<job>'
+   order by started_at desc limit 5;`. A failed run says why in `error`.
+2. No runs at all? Check the schedule calls: `select status, return_message from
+   cron.job_run_details order by start_time desc limit 10;`. "Vault needs project_url and
+   secret_key" means the Vault secrets are missing. Then check the function is deployed
+   (Supabase → Edge Functions) and its logs.
+3. A run stuck as `running` was killed mid-run (such as by the CPU limit). The next run starts
+   fresh; the stuck row stays until T-025 cleans such rows up.
 
 ## Backups and restore drills
 

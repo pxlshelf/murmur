@@ -85,6 +85,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"ops_alerts": {
+                  Row: {
+                    "key": string,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"sent_at"?: string
+                  }
+                  Update: {
+                    "key"?: string,"sent_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"post_engagement": {
                   Row: {
                     "comments": number | null,"id": string,"likes": number | null,"observed_at": string,"post_id": string,"shares": number | null,"views": number | null
@@ -362,6 +376,11 @@ isOneToOne: false
 "set_member_role":
 { Args: { "new_role": string,"target": string,"ws": string }; Returns: undefined
                            },
+"silent_jobs":
+{ Args: { "p_now"?: string }; Returns: {
+              "job": string,"last_ok": string
+            }[]
+                           },
 "source_status":
 { Args: Record<PropertyKey, never>; Returns: {
               "breaker": string,"rate_limited": boolean,"since": string,"source": string
@@ -372,6 +391,9 @@ isOneToOne: false
                            },
 "try_job_lock":
 { Args: { "p_holder": string,"p_job": string,"p_ttl_s": number }; Returns: boolean
+                           },
+"watchdog_last_ok":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "workspace_people":
 { Args: { "ws": string }; Returns: {
