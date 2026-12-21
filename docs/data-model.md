@@ -110,6 +110,7 @@ the `score` stage in the same transaction).
 |---|---|---|---|
 | `job_locks` | One row while a job run holds that job (ADR-025). | `job`, `holder`, `locked_until` | pk `job` |
 | `job_runs` | Every job run: the durable metric store and run log (R3). | `job`, `correlation_id`, `source` (nullable), `topic_id` (nullable), `started_at`, `finished_at`, `status`, `items_in`, `items_out`, `items_failed`, `cost_usd`, `error` | index `(job, started_at desc)`; index `(source, started_at desc)` |
+| `ops_alerts` | Operator alerts already sent, one row per open problem (T-013). The watchdog deletes the row once the problem is gone. | `key` (such as `job_silent:collect`), `sent_at` | pk `key`; service role only |
 | `source_state` | Circuit breaker and rate budget per source (one row per source). | `source`, `breaker check in ('closed','open','half_open')`, `consecutive_failures`, `opened_at`, `next_probe_at`, `window_started_at`, `requests_in_window`, `last_success_at`, `last_error` | pk `source` |
 | `spend_daily` | AI and API spend per Topic per day, checked before calls (R8). | `workspace_id`, `topic_id`, `day`, `ai_usd_estimated`, `api_units`, `cap_usd` | unique `(topic_id, day)`; index `(workspace_id, day)` |
 | `feature_flags` | Flags changeable without a deploy (REQ-115). | `key`, `enabled`, `workspace_id` (nullable: null = global), `value jsonb`, `updated_by` | unique `(key, coalesce(workspace_id, '00000000-0000-0000-0000-000000000000'))` |
