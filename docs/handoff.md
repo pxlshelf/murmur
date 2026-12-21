@@ -183,8 +183,12 @@ three silent jobs gave three messages, the second run gave none.
 
 **Differs from the T-013 acceptance line:** if the watchdog schedule stops, health says
 `degraded`, but no Slack message is posted: the watchdog is the thing that posts, and nothing
-watches it from outside yet. An outside uptime check on `/api/health` would close that gap
-(`[OPEN]`, needs the founder: a free uptime pinger, or accept it until Phase 4).
+watches it from outside yet. **Decided by the founder (2026-12-21):** close it with a scheduled
+GitHub Actions workflow that calls `/api/health` every 30 minutes and fails unless it says `ok`;
+GitHub emails the founder on a failed run. No new account or secret. Build it **right after the
+T-019 deploy on murmur-dev**, since before that health is always `degraded`. Known limits: GitHub
+can start scheduled runs late, and turns them off after 60 days without commits. A faster
+uptime service waits for Phase 5, when R7 becomes a promise.
 
 **Phase 2 is blocked on the founder.** Every task left needs something only the founder can give:
 - the T-019 deploy steps on murmur-dev: the `SUPABASE_ACCESS_TOKEN` secret, then Deploy

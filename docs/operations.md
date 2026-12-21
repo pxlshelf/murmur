@@ -78,7 +78,7 @@ not on noise. Each alert names its runbook.
 | Alert backlog | Act now outbox rows not sent within 15 min of `scored_at` | R5 | RB-06 |
 | Health probe failing | `/api/health` non-200 twice in a row | R7 | RB-07 |
 | Job silent | A scheduled job has no successful run for longer than its limit: `collect` 45 min, `process` 15 min, `retention` 26 h (`silent_jobs()`). **Built (T-013).** | R3 | RB-09 |
-| Watchdog silent | No `watchdog` `job_runs` row for 15 min, checked by the health endpoint, which reports `degraded` | R3 | RB-07 |
+| Watchdog silent | No `watchdog` `job_runs` row for 15 min, checked by the health endpoint, which reports `degraded`. Nobody is pinged yet: a GitHub Actions check of `/api/health` every 30 min comes after the T-019 deploy (handoff.md) | R3 | RB-07 |
 | DB size | `pg_database_size` > 70% of plan limit | R2, R7 | RB-08 |
 | Canary stale | Canary Topic has no new post in 3 h | R4 | RB-01 |
 
