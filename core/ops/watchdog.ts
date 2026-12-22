@@ -3,14 +3,17 @@
 // fixed. Sent first, remembered after: if remembering fails the alert repeats, never goes missing.
 import {restClient} from '../rest.ts';
 import {restRunStore, runJob, type RunCounts} from '../pipeline/run.ts';
-import type {SendAlert} from './alert.ts';
+import {slackAlert, type SendAlert} from './alert.ts';
 
 const PREFIX = 'job_silent:';
 
-export function watchdogJob(supabaseUrl: string, secretKey: string, send: SendAlert | null): Promise<RunCounts> {
+export function watchdogJob(
+  supabaseUrl: string, secretKey: string, webhookUrl: string | undefined, toSend: (url: string) => SendAlert = slackAlert,
+): Promise<RunCounts> {
   const rest = restClient(supabaseUrl, secretKey);
   return runJob('watchdog', async ({log}) => {
-    if (!send) throw new Error('OPS_SLACK_WEBHOOK_URL is not set');
+    if (!webhookUrl) throw new Error('OPS_SLACK_WEBHOOK_URL is not set');
+    const send = toSend(webhookUrl); // checks it every run, so a bad value fails the run, recorded
     const silent = (await (await rest('rpc/silent_jobs', {method: 'POST', body: {}})).json()) as {job: string; last_ok: string | null}[];
     const open = new Set(((await (await rest(`ops_alerts?select=key&key=like.${PREFIX}*`)).json()) as {key: string}[]).map((a) => a.key));
     let sent = 0;
