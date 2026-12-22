@@ -186,6 +186,11 @@ three silent jobs gave three messages, the second run gave none.
 watches it from outside yet. An outside uptime check on `/api/health` would close that gap
 (`[OPEN]`, needs the founder: a free uptime pinger, or accept it until Phase 4).
 
+**First deploy of the jobs (2026-12-22):** the founder ran Deploy database (8 migrations, 3
+functions) and added the Vault secrets. Every job then failed with 403 on its first write:
+hosted murmur-dev doesn't grant `service_role` the tables, the local stack does. Fixed by
+`20261222090000_service_role_grants.sql`; needs one more Deploy database run.
+
 **Phase 2 is blocked on the founder.** Every task left needs something only the founder can give:
 - the T-019 deploy steps on murmur-dev: the `SUPABASE_ACCESS_TOKEN` secret, then Deploy
   database, then the Vault secrets. Nothing collects on dev until then;
