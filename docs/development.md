@@ -116,6 +116,11 @@ logs say which file: `docker logs supabase_edge_runtime_murmur`.
 **Run `npx supabase db reset` before `npm run verify` after a local collect.** Collected posts
 make real stories in Workspace A, and the RLS test that counts story rows then fails.
 
+**Local and hosted differ on table grants.** The local stack gives `service_role` (the secret
+key) every table by default; hosted murmur-dev does not. So a job can pass locally and get 403 on
+dev. Migration `20261222090000_service_role_grants.sql` grants it, now and for new tables. Grants
+for `authenticated` and `anon` are always written out in each migration.
+
 **murmur-dev (founder, once):**
 1. GitHub → Settings → Secrets and variables → Actions: add `SUPABASE_ACCESS_TOKEN`, a token
    from https://supabase.com/dashboard/account/tokens. Never paste it into a chat.
