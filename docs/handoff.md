@@ -193,12 +193,16 @@ uptime service waits for Phase 5, when R7 becomes a promise.
 **First deploy of the jobs (2026-12-22):** the founder ran Deploy database (8 migrations, 3
 functions) and added the Vault secrets. Every job then failed with 403 on its first write:
 hosted murmur-dev doesn't grant `service_role` the tables, the local stack does. Fixed by
-`20261222090000_service_role_grants.sql`; needs one more Deploy database run.
+`20261222090000_service_role_grants.sql`.
 
-**Phase 2 is blocked on the founder.** Every task left needs something only the founder can give:
-- the T-019 deploy steps on murmur-dev: the `SUPABASE_ACCESS_TOKEN` secret, then Deploy
-  database, then the Vault secrets. Nothing collects on dev until then;
-- `SUPABASE_SECRET_KEY` and `OPERATOR_USER_IDS` in Vercel for the operator pages.
+**Second deploy (2026-12-23):** the founder rotated the Slack webhook (old URL removed in
+Slack, new one saved as `OPS_SLACK_WEBHOOK_URL` on murmur-dev), then ran Deploy database to
+ship the grants and the webhook fix (PR #35). Checked in `job_runs`: `collect`, `process` and
+`watchdog` all finish `ok`, watchdog every 5 minutes on the new code. Not checked yet: a real
+message reaching Slack, because no job has gone silent.
+
+**Still needed from the founder:** `SUPABASE_SECRET_KEY` and `OPERATOR_USER_IDS` in Vercel for
+the operator pages.
 
 **Founder, for `/ops/sources` on a deploy:** in Vercel, set `SUPABASE_SECRET_KEY` (the dev
 project's secret key, Preview only) and `OPERATOR_USER_IDS` (your user id, from Supabase →
@@ -222,6 +226,18 @@ it was never captured. Pinned down on 2026-12-20: `scripts/test-new-migrations.s
 at `migration up` with "Connection terminated unexpectedly" right after its `db reset`, and
 passed on the third try. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
+
+**Next:** the health check workflow the founder decided on (T-013 follow-up), then T-025.
+
+Exact prompt to start the health check:
+
+```text
+Read AGENTS.md, docs/README.md and docs/handoff.md (the "Differs from the T-013 acceptance
+line" part), and the alerts table in docs/operations.md. Branch t-013-health-check from main.
+Add a GitHub Actions workflow that runs every 30 minutes, calls /api/health on the murmur-dev
+deploy with a timeout, and fails unless it says ok. No new secret or account. Update
+operations.md ("Watchdog silent" row) in plain words and open one PR.
+```
 
 Exact prompt to start T-025:
 
@@ -330,3 +346,4 @@ No blockers. These need checking before the task named:
 | 2026-12-20 | T-026 | `v_dead_letters` (collect pairs for now); `/ops/dead-letters` with `ReplayButton` (Quartz coverage gap: secondary small Button naming the item) calling `replay_topic_source` with the operator as actor; operator links in the account menu. Checked: page rendered with a dead pair; the action called through Next's action endpoint returned 404 for b@test (nothing changed) and replayed for a@test with the audit row. T-025 skipped: needs the Slack webhook | T-027 |
 | 2026-12-20 | T-027 | `run_retention()` for raw payloads: 30 days, at most 20,000 a run, pg_cron daily 03:00 UTC, own `job_runs` row, failure recorded and nothing deleted. TST-202 for raw payloads. OD-15 decided by the founder: 30 days | T-013 |
 | 2026-12-21 | T-013 | `watchdog` Edge Function on pg_cron (every 5 min): "job silent" only, one Slack message per problem (`ops_alerts`), `core/ops/alert.ts` (Slack, 10 s timeout, 2 retries); `/api/health` checks the DB through `watchdog_last_ok()` and says `degraded` after 15 min without a watchdog run. Checked locally with a fake Slack listener and next dev. Not deployed: dev deploy still waits on the T-019 steps | T-025 |
+| 2026-12-23 | T-013 | Founder rotated the ops Slack webhook and ran Deploy database (grants + PR #35). `job_runs` on murmur-dev: all three jobs `ok`, watchdog every 5 min. Slack delivery not seen yet | health check |
