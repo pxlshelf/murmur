@@ -230,18 +230,43 @@ passed on the third try. If `verify` fails, rerun it and save the output
 **Health check is done:** `.github/workflows/health-check.yml` calls
 `https://pxlshelf-murmur.vercel.app/api/health` every 30 minutes and fails unless it says `ok`;
 GitHub emails the founder on a failed run. This closes the T-013 gap above. It can also be run by
-hand (Actions → Health check → Run workflow). **Next: T-025.**
+hand (Actions → Health check → Run workflow).
 
-Exact prompt to start T-025:
+**T-025 is done:** migration `*_canary_and_symptoms.sql` adds
+- the **canary**: workspace `Canary` (system, no members) with one Topic collecting HN for
+  "github". A migration, not seed.sql, so it reaches murmur-dev;
+- `freshness_p95(from, to)`: the freshness SLI per source (TST-040, fixed-clock pgTAP test);
+- `ops_problems()`: every open operator problem in one place. The watchdog now posts each new one
+  once and clears it when fixed: job silent, source down (breaker not closed for 30 min), any dead
+  letter, freshness p95 over 3 h in the last 2 h, canary with no match in 3 h, database over
+  350 MB (70% of 500 MB).
+
+**Decided by the founder (2026-12-24), differs from the T-025 row and prompt:**
+- Freshness is measured from published to **matched**, because the inbox (`inbox_at`) arrives in
+  Phase 3. Switch then (marked `shortcut:` in the migration).
+- No "stuck `running` job" check: a stuck run holds the job lock, so the next runs skip and
+  "job silent" fires anyway.
+- Dead letters alert on **any** dead letter, not "> 20 in 1 h": only collect pairs can die today.
+
+Also fixed: `retention.test.sql` failed on a local stack whose daily retention job had really
+run; it now clears earlier retention runs inside its transaction.
+
+**Founder, to put T-025 on murmur-dev:** run **Deploy database** (main, dev, dry run unticked).
+Within 3 h the canary should have matches: `select count(*) from topic_posts tp join workspaces w
+on w.id = tp.workspace_id where w.is_system;`. If not, Slack gets "canary stale".
+
+**Next: the Phase 2 exit gate.** Phase 2's tasks are all done (T-028 paused). The gate needs 7
+days on murmur-dev with the canary fresh, then the evidence, then the Phase 3 task list.
+
+Exact prompt to start it (7 days after the deploy):
 
 ```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-013 and T-025 rows in
-docs/roadmap.md, REQ-111, NFR-003, NFR-004 and TST-040 in docs/prd.md and docs/testing.md, and
-the watchdog and SLI parts of docs/operations.md and docs/architecture.md. Branch t-025-canary
-from main. Add to the T-013 watchdog (core/ops/watchdog.ts, silent_jobs, ops_alerts): canary
-Topic, freshness SLI, symptom alerts (source down, dead letters, canary stale, stuck `running`
-job_runs) and the DB size check at 70%. Run npm run verify, update the docs in plain words, and
-open one PR.
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the Phase 2 exit gate in
+docs/roadmap.md and the Phase 2 row in docs/testing.md "Quality gates per phase". On murmur-dev,
+gather the evidence: 7 days of the canary fresh (ops_alerts and job_runs), freshness_p95 per
+source over 7 days, dead letters, DB size growth per day and the 500 MB runway. Write it up in
+plain words in docs/handoff.md, say which gate items pass or fail, and if all pass, draft the
+Phase 3 task list in docs/roadmap.md for the founder to approve. One PR.
 ```
 
 ## Verification commands
@@ -341,3 +366,4 @@ No blockers. These need checking before the task named:
 | 2026-12-21 | T-013 | `watchdog` Edge Function on pg_cron (every 5 min): "job silent" only, one Slack message per problem (`ops_alerts`), `core/ops/alert.ts` (Slack, 10 s timeout, 2 retries); `/api/health` checks the DB through `watchdog_last_ok()` and says `degraded` after 15 min without a watchdog run. Checked locally with a fake Slack listener and next dev. Not deployed: dev deploy still waits on the T-019 steps | T-025 |
 | 2026-12-23 | T-013 | Founder rotated the ops Slack webhook and ran Deploy database (grants + PR #35). `job_runs` on murmur-dev: all three jobs `ok`, watchdog every 5 min. Slack delivery not seen yet | health check |
 | 2026-12-23 | T-013 | `Health check` workflow: every 30 min, curl `/api/health` (15 s timeout, 2 retries), fail unless `status` is `ok`. The live site's health already said `ok` (murmur-dev). Not run on GitHub before merge: scheduled and manual runs only work from `main` | T-025 |
+| 2026-12-24 | T-025 | Canary (migration: system workspace, HN Topic "github"); `freshness_p95()` (published → matched until Phase 3); `ops_problems()` with source down, dead letters, freshness, canary stale, DB size; watchdog posts each problem once. pgTAP `symptoms.test.sql` (11 checks, TST-040 fixed clock). Founder decided: no stuck-running check, any dead letter alerts. Not on murmur-dev until Deploy database | Phase 2 exit gate |

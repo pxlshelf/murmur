@@ -311,7 +311,8 @@ Rules:
   source down, AI failure rate, outbox backlog, spend cap reached, canary stale, dead letters
   growing. Sent to the operator Slack channel by `watchdog`.
 - **Canary:** a system workspace with a Topic on stable terms (such as "Hacker News") runs every
-  cycle end-to-end; its posts never alert users.
+  cycle end-to-end; its posts never alert users. **Built (T-025):** see
+  [operations.md](operations.md#monitoring-and-alerts).
 - **Built so far (T-010):** `core/log.ts` (the logger: only the fields above can be logged, and
   emails and long tokens in `msg`/`error` are masked) and `core/pipeline/run.ts` (`runJob`: every
   job goes through it; it writes the `job_runs` row at start and finish, records a failure, then

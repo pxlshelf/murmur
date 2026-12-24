@@ -344,6 +344,11 @@ isOneToOne: false
 "dedupe_posts":
 { Args: { "p_limit": number }; Returns: number
                            },
+"freshness_p95":
+{ Args: { "p_since": string,"p_until"?: string }; Returns: {
+              "p95": string,"posts": number,"source": string
+            }[]
+                           },
 "invite_member":
 { Args: { "invitee_email": string,"invitee_role"?: string,"ws": string }; Returns: string
                            },
@@ -352,6 +357,11 @@ isOneToOne: false
                            },
 "is_member":
 { Args: { "min_role"?: string,"ws": string }; Returns: boolean
+                           },
+"ops_problems":
+{ Args: { "p_now"?: string }; Returns: {
+              "key": string,"message": string
+            }[]
                            },
 "posts_to_gate":
 { Args: { "p_limit": number }; Returns: {
