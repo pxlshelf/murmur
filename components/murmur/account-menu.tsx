@@ -32,6 +32,7 @@ export function AccountMenu({email, workspaces, currentId, operator, onSwitch, o
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuLinkItem href="/topics">Topics</DropdownMenuLinkItem>
         <DropdownMenuLinkItem href="/sources">Sources</DropdownMenuLinkItem>
         <DropdownMenuLinkItem href="/settings/members">Members</DropdownMenuLinkItem>
         <DropdownMenuLinkItem href="/settings/appearance">Appearance</DropdownMenuLinkItem>

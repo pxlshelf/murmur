@@ -3,6 +3,7 @@
 import type {Kind} from '@/lib/quartz/kind';
 import type {StatusValue} from '@/components/quartz/ui/status';
 import type {SourceHealth} from '@/core/domain/source-health';
+import type {TopicKind} from '@/core/domain/topic';
 import type {BreakerState} from '@/core/pipeline/breaker';
 
 // Intent labels are Quartz's five kinds, shown as a word (D3, ADR-003). No intent: no kind.
@@ -22,8 +23,6 @@ export type Bucket = (typeof buckets)[number];
 export const bucketLabel = {act_now: 'Act now', review: 'Review', fyi: 'FYI'} as const satisfies Record<Bucket, string>;
 
 // Topic kinds are text, never a hue.
-export const topicKinds = ['brand', 'niche', 'client_hunting'] as const;
-export type TopicKind = (typeof topicKinds)[number];
 export const topicKindLabel = {brand: 'Brand', niche: 'Niche or market', client_hunting: 'Client hunting'} as const satisfies Record<TopicKind, string>;
 
 // Warm is trouble: warn and fail only for system trouble, never for a post's content.

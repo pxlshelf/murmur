@@ -16,7 +16,7 @@ export default function InboxPage() {
       <Empty>
         <EmptyHeader>
           <EmptyTitle>No Topics yet</EmptyTitle>
-          <EmptyDescription>Topic setup arrives in Phase 3. Until then this page shows the app shell.</EmptyDescription>
+          <EmptyDescription>Create one under Topics in the account menu. The ranked inbox comes next.</EmptyDescription>
         </EmptyHeader>
       </Empty>
     </AppShell>
