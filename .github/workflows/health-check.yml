@@ -1,0 +1,23 @@
+name: Health check
+
+# Calls /api/health every 30 minutes and fails unless it says ok; GitHub emails the founder on a
+# failed run. This is what notices a silent watchdog (decided 2026-12-21, handoff.md).
+# shortcut: GitHub can start scheduled runs late and turns them off after 60 days without commits; move to an uptime service in Phase 5, when R7 becomes a promise.
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: /api/health says ok
+        run: |
+          body=$(curl -sS --max-time 15 --retry 2 https://pxlshelf-murmur.vercel.app/api/health)
+          echo "$body"
+          [ "$(jq -r .status <<<"$body")" = ok ]

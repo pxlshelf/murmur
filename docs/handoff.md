@@ -227,17 +227,10 @@ at `migration up` with "Connection terminated unexpectedly" right after its `db 
 passed on the third try. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
-**Next:** the health check workflow the founder decided on (T-013 follow-up), then T-025.
-
-Exact prompt to start the health check:
-
-```text
-Read AGENTS.md, docs/README.md and docs/handoff.md (the "Differs from the T-013 acceptance
-line" part), and the alerts table in docs/operations.md. Branch t-013-health-check from main.
-Add a GitHub Actions workflow that runs every 30 minutes, calls /api/health on the murmur-dev
-deploy with a timeout, and fails unless it says ok. No new secret or account. Update
-operations.md ("Watchdog silent" row) in plain words and open one PR.
-```
+**Health check is done:** `.github/workflows/health-check.yml` calls
+`https://pxlshelf-murmur.vercel.app/api/health` every 30 minutes and fails unless it says `ok`;
+GitHub emails the founder on a failed run. This closes the T-013 gap above. It can also be run by
+hand (Actions → Health check → Run workflow). **Next: T-025.**
 
 Exact prompt to start T-025:
 
@@ -347,3 +340,4 @@ No blockers. These need checking before the task named:
 | 2026-12-20 | T-027 | `run_retention()` for raw payloads: 30 days, at most 20,000 a run, pg_cron daily 03:00 UTC, own `job_runs` row, failure recorded and nothing deleted. TST-202 for raw payloads. OD-15 decided by the founder: 30 days | T-013 |
 | 2026-12-21 | T-013 | `watchdog` Edge Function on pg_cron (every 5 min): "job silent" only, one Slack message per problem (`ops_alerts`), `core/ops/alert.ts` (Slack, 10 s timeout, 2 retries); `/api/health` checks the DB through `watchdog_last_ok()` and says `degraded` after 15 min without a watchdog run. Checked locally with a fake Slack listener and next dev. Not deployed: dev deploy still waits on the T-019 steps | T-025 |
 | 2026-12-23 | T-013 | Founder rotated the ops Slack webhook and ran Deploy database (grants + PR #35). `job_runs` on murmur-dev: all three jobs `ok`, watchdog every 5 min. Slack delivery not seen yet | health check |
+| 2026-12-23 | T-013 | `Health check` workflow: every 30 min, curl `/api/health` (15 s timeout, 2 retries), fail unless `status` is `ok`. The live site's health already said `ok` (murmur-dev). Not run on GitHub before merge: scheduled and manual runs only work from `main` | T-025 |
