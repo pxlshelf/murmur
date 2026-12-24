@@ -251,9 +251,11 @@ hand (Actions → Health check → Run workflow).
 Also fixed: `retention.test.sql` failed on a local stack whose daily retention job had really
 run; it now clears earlier retention runs inside its transaction.
 
-**Founder, to put T-025 on murmur-dev:** run **Deploy database** (main, dev, dry run unticked).
-Within 3 h the canary should have matches: `select count(*) from topic_posts tp join workspaces w
-on w.id = tp.workspace_id where w.is_system;`. If not, Slack gets "canary stale".
+**T-025 is on murmur-dev (2026-12-24):** Deploy database run #15 (dry run first: only this
+migration). The 16:00 UTC collect fetched 301 HN posts for the canary; the 16:05 process matched
+142. The one match newer than the Topic arrived 9 min after publishing. Watchdog runs ok, no open
+problems. To check the canary any time: `select count(*), max(matched_at) from topic_posts tp join
+workspaces w on w.id = tp.workspace_id where w.is_system;`. Not seen yet: a real alert in Slack.
 
 **Next: the Phase 2 exit gate.** Phase 2's tasks are all done (T-028 paused). The gate needs 7
 days on murmur-dev with the canary fresh, then the evidence, then the Phase 3 task list.
