@@ -70,23 +70,28 @@ not on noise. Each alert names its runbook.
 
 | Alert | Condition (PROPOSED) | Promise | Runbook |
 |---|---|---|---|
-| Freshness breached | Canary or any source's rolling p95 freshness over 2 h > target | R4 | RB-01 |
-| Source down | Breaker open for > 30 min | R6, R3 | RB-01 |
-| Dead letters growing | > 20 new `dead` items in 1 h | R3 | RB-02 |
+| Freshness breached | Any source's p95 freshness over the last 2 h > 3 h (`freshness_p95()`). Until Phase 3 adds the inbox, measured from published to matched, not to the inbox. **Built (T-025).** | R4 | RB-01 |
+| Source down | Breaker not closed for > 30 min. **Built (T-025).** | R6, R3 | RB-01 |
+| Dead letters | Any row in `v_dead_letters`: only collect pairs can die today, a handful at most. Revisit "> 20 new in 1 h" when posts and outbox rows can die. **Built (T-025).** | R3 | RB-02 |
 | AI failing | > 20% of AI calls in the last hour not `succeeded` | R6 | RB-03 |
 | Spend cap | Any Topic or workspace ≥ 80% of its daily cap; org spend ≥ 80% of the Console limit | R8 | RB-04 |
 | Alert backlog | Act now outbox rows not sent within 15 min of `scored_at` | R5 | RB-06 |
 | Health probe failing | `/api/health` non-200 twice in a row | R7 | RB-07 |
 | Job silent | A scheduled job has no successful run for longer than its limit: `collect` 45 min, `process` 15 min, `retention` 26 h (`silent_jobs()`). **Built (T-013).** | R3 | RB-09 |
 | Watchdog silent | No `watchdog` `job_runs` row for 15 min, checked by the health endpoint, which reports `degraded`. The `Health check` GitHub Actions workflow calls it every 30 min and fails unless it says `ok`; GitHub emails the founder on a failed run. GitHub can start these runs late and turns them off after 60 days without commits | R3 | RB-07 |
-| DB size | `pg_database_size` > 70% of plan limit | R2, R7 | RB-08 |
-| Canary stale | Canary Topic has no new post in 3 h | R4 | RB-01 |
+| DB size | `pg_database_size` > 70% of the 500 MB Free limit. **Built (T-025).** | R2, R7 | RB-08 |
+| Canary stale | The canary Topic has matched no post in 3 h. **Built (T-025).** | R4 | RB-01 |
 
-**Built so far (T-013):** the watchdog checks only "Job silent". It posts **one** message per
-problem: the table `ops_alerts` remembers what was sent, and the row goes away once the job
+**Built so far (T-013, T-025):** every row marked Built above. One SQL function,
+`ops_problems()`, lists the open problems; the watchdog posts **one** message per problem: the table `ops_alerts` remembers what was sent, and the row goes away once the job
 succeeds again (no "fixed" message yet). It sends first and remembers after, so a failure in
 between repeats an alert rather than losing it. Without `OPS_SLACK_WEBHOOK_URL` every watchdog
-run fails and says so in `job_runs`. The other rows above come with T-025.
+run fails and says so in `job_runs`. The rest come with the stages they watch (Phase 3).
+
+**The canary (T-025, REQ-111):** a system workspace `Canary` (no members, so no user sees it) with
+one Topic, `Canary`, collecting HN for "github", which HN mentions every hour. It is created by a
+migration so it exists on every database. Its matches are what "Canary stale" and freshness
+watch. Phase 3 must keep its posts out of every user alert.
 
 Availability probe (R7): `watchdog` calls `GET /api/health` on production every 5 minutes and
 records the result. Single vantage point, from inside Supabase; ASSUMED good enough at 99.5%

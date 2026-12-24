@@ -4,6 +4,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(9);
 
+delete from public.job_runs where job = 'retention'; -- a local stack's daily run would count too
+
 insert into public.job_runs (id, job, correlation_id) values ('f0000000-0000-0000-0000-000000000001', 'test', gen_random_uuid());
 insert into public.raw_payloads (id, source, request_key, content_hash, fetched_at, payload, job_run_id) values
   ('f0000000-0000-0000-0000-00000000000a', 'hn', 'old', 'h1', '2026-11-19 23:59Z', '{}', 'f0000000-0000-0000-0000-000000000001'),
