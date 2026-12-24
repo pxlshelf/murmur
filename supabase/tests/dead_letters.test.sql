@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 select plan(5);
 
 update public.topic_sources set status = 'dead', attempts = 6, last_error = 'hn: answered 500'
-where id = (select id from public.topic_sources where source = 'hn' limit 1);
+where id = (select ts.id from public.topic_sources ts join public.topics t on t.id = ts.topic_id where ts.source = 'hn' and t.name = 'Supabase');
 
 select is((select stage || ' ' || topic || ' ' || source || ' ' || attempts || ' ' || last_error from public.v_dead_letters),
   'collect Supabase hn 6 hn: answered 500', 'a dead pair is listed with its reason');
