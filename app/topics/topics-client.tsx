@@ -2,17 +2,18 @@
 import {useActionState, useState} from 'react';
 import {topicKindLabel} from '@/components/murmur/meaning';
 import {Button} from '@/components/quartz/ui/button';
-import {Dialog, DialogAction, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/quartz/ui/dialog';
+import {Dialog, DialogAction, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/quartz/ui/dialog';
 import {Field, FieldDescription, FieldError, FieldLabel, Form, FormActions, FormStatus} from '@/components/quartz/ui/field';
 import {Input} from '@/components/quartz/ui/input';
 import {NativeSelect, NativeSelectOption} from '@/components/quartz/ui/select';
 import {TableRowActions, TableRowActionsItem, TableRowActionsMenu} from '@/components/quartz/ui/table';
-import {topicKinds} from '@/core/domain/topic';
-import {createTopic, deleteTopic, type CreateTopicState} from './actions';
+import {topicKinds, type TopicInput} from '@/core/domain/topic';
+import {createTopic, deleteTopic, updateTopic, type CreateTopicState} from './actions';
 
-export function TopicForm() {
-  const [state, action, pending] = useActionState<CreateTopicState, FormData>(createTopic, {});
-  const v = state.values;
+/** Creates a Topic, or with `edit` saves changes to one (its current values fill the fields). */
+export function TopicForm({edit}: {edit?: {id: string; values: TopicInput}}) {
+  const [state, action, pending] = useActionState<CreateTopicState, FormData>(edit ? updateTopic.bind(null, edit.id) : createTopic, {});
+  const v = state.values ?? edit?.values;
   // A new key per answer remounts the fields, so a refused form shows what was typed.
   return (
     <Form key={JSON.stringify(state)} action={action} pending={pending} errors={state.errors}>
@@ -47,23 +48,39 @@ export function TopicForm() {
         <FieldError />
       </Field>
       <FormActions>
-        <Button type="submit" pending={pending} pendingLabel="Creating">Create Topic</Button>
+        {edit
+          ? <Button type="submit" pending={pending} pendingLabel="Saving">Save changes</Button>
+          : <Button type="submit" pending={pending} pendingLabel="Creating">Create Topic</Button>}
       </FormActions>
       {state.error && <FormStatus status="fail">{state.error}</FormStatus>}
+      {state.saved && <FormStatus>Saved. New posts use the new terms; its matched posts are checked again within 5 minutes.</FormStatus>}
       {state.created && <FormStatus>Created {state.created}. Its first posts arrive within 20 minutes.</FormStatus>}
     </Form>
   );
 }
 
-export function TopicActions({id, name}: {id: string; name: string}) {
+export function TopicActions({id, name, values}: {id: string; name: string; values: TopicInput}) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   return (
     <>
       <TableRowActions>
         <TableRowActionsMenu label={`Actions for ${name}`}>
+          <TableRowActionsItem onClick={() => setEditing(true)}>Edit {name}</TableRowActionsItem>
           <TableRowActionsItem variant="destructive" onClick={() => setOpen(true)}>Delete {name}</TableRowActionsItem>
         </TableRowActionsMenu>
       </TableRowActions>
+      <Dialog open={editing} onOpenChange={setEditing}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit {name}</DialogTitle>
+            <DialogDescription>Posts already collected aren&rsquo;t searched again for new keywords.</DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <TopicForm edit={{id, values}} />
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
       <Dialog role="alertdialog" open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>

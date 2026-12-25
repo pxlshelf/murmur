@@ -28,9 +28,11 @@ export function processJob(supabaseUrl: string, secretKey: string): Promise<RunC
         ? ((await rpc('save_gate', {p_posts: posts.map((p) => p.id), p_matches: matchBatch(posts, topics)})) as number)
         : 0;
       // shortcut: scoring runs here, rules only, until the label stage exists to sit between (architecture.md).
-      const scores = await scoreBatch((await rpc('score_inputs', {p_limit: BATCH})) as ToScore[]);
+      const {scores, unmatched} = await scoreBatch((await rpc('score_inputs', {p_limit: BATCH})) as ToScore[]);
       const scored = scores.length ? ((await rpc('save_scores', {p_scores: scores})) as number) : 0;
-      log('info', `deduped ${deduped}, gated ${posts.length}, new topic posts ${matched}, scored ${scored}`);
+      // Left in the queue, they'd come back first every run.
+      const dropped = unmatched.length ? ((await rpc('unmatch_topic_posts', {p_ids: unmatched})) as number) : 0;
+      log('info', `deduped ${deduped}, gated ${posts.length}, new topic posts ${matched}, scored ${scored}, unmatched ${dropped}`);
       // items_in: posts gated this run; items_out: topic posts made (the gate's counts, REQ-028).
       return {items_in: posts.length, items_out: matched, items_failed: 0, cost_usd: 0};
     } finally {

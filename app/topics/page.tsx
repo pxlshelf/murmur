@@ -67,7 +67,7 @@ async function Topics() {
             <TableCell>{t.keywords.join(', ')}</TableCell>
             <TableCell>{t.excludes.join(', ') || 'None'}</TableCell>
             <TableCell>{t.competitors.join(', ') || 'None'}</TableCell>
-            <TableCell><TopicActions id={t.id} name={t.name} /></TableCell>
+            <TableCell><TopicActions id={t.id} name={t.name} values={{kind: t.kind, name: t.name, keywords: t.keywords.join(', '), excludes: t.excludes.join(', '), competitors: t.competitors.join(', ')}} /></TableCell>
           </TableRow>
         ))}
       </TableBody>
