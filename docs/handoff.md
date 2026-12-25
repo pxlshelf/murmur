@@ -313,6 +313,13 @@ post text, a link to the original and "Why this score": one sentence and the poi
 (`explain()` beside the rules in `core/domain/score.ts`, tested). No AI, no new tables, no deploy
 of the database needed (Vercel deploys the page).
 
+**T-035 is done (feedback buttons):** Useful / Not useful on the post page. Migration
+`20261225170000_feedback.sql`: `feedback` (RLS: members read their workspace's votes, write only
+their own, on a topic post of that workspace) and `set_feedback()`. Tests: pgTAP `feedback.test.sql`
+(7), RLS suite +9. Not done: vote history in `events` (REQ-043 asks for it; the table doesn't exist
+yet) and the confirmation note (needs weight learning, Phase 4).
+**Founder:** run Deploy database (the feedback migration) after the merge.
+
 **Next: the Phase 2 exit gate.** Phase 2's tasks are all done (T-028 paused). The gate needs 7
 days on murmur-dev with the canary fresh, then the evidence, then the Phase 3 task list.
 
@@ -432,3 +439,4 @@ No blockers. These need checking before the task named:
 | 2026-12-25 | T-032 | `scores` table, inbox columns; rules-only scoring as the last step of `process`; inbox ordered by score, FYI out; long posts wrap. pgTAP score (10), process.db test, RLS +9 | Phase 2 exit gate |
 | 2026-12-25 | T-033 | Deploy #19 failed (Deno import endings), fixed in #44, deployed in #20. Hourly `engagement` job + re-score queue; unchanged totals store no row; FYI listed below the inbox | Phase 2 exit gate |
 | 2026-12-25 | T-034 | Deploy #22 (re-scoring live on dev). Post detail page with a plain reason and points per signal; inbox rows link to it | Phase 2 exit gate |
+| 2026-12-25 | T-035 | `feedback` table and `set_feedback()`; Useful / Not useful on the post page; RLS suite +9, pgTAP feedback (7) | Phase 2 exit gate |

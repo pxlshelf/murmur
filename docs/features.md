@@ -121,7 +121,10 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
 
 ## FEAT-009 Inbox and post detail
 
-- **Built so far (T-034):** each inbox row opens the post's page: its score, bucket, Topic, text,
+- **Built so far (T-035):** Useful and Not useful buttons on the post page; your current vote shows
+  pressed and the latest one wins. No confirmation note yet: weight learning (Phase 4) is what
+  would make "posts like this will rank higher" true.
+- **Built before (T-034):** each inbox row opens the post's page: its score, bucket, Topic, text,
   a link to the original, and "Why this score": one plain sentence and the points per signal, with
   left-out signals named (`explain()` in `core/domain/score.ts`).
 - **Built before (T-033):** scores are refreshed hourly in a post's first 24 hours, and FYI posts
