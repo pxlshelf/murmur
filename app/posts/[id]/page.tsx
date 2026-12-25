@@ -32,7 +32,7 @@ async function Post({params}: {params: Promise<{id: string}>}) {
   const supabase = await supabaseServer();
   const {data: r, error} = await supabase.from('topic_posts')
     .select('id, published_at, score_total, bucket, topics!inner(name), posts!inner(source, title, body, canonical_url), scores!topic_posts_current_score_id_fkey(signals, inputs, rules_only)')
-    .eq('id', id).eq('workspace_id', current.id).is('topics.deleted_at', null).maybeSingle();
+    .eq('id', id).eq('workspace_id', current.id).neq('stage', 'unmatched').is('topics.deleted_at', null).maybeSingle();
   // A malformed id is a missing post too, not a crash.
   if (error && error.code !== '22P02') throw new Error(`Could not load the post: ${error.message}`);
   if (!r) notFound();

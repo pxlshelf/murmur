@@ -479,6 +479,9 @@ isOneToOne: false
 "try_job_lock":
 { Args: { "p_holder": string,"p_job": string,"p_ttl_s": number }; Returns: boolean
                            },
+"unmatch_topic_posts":
+{ Args: { "p_ids": (string)[] }; Returns: number
+                           },
 "watchdog_last_ok":
 { Args: Record<PropertyKey, never>; Returns: string
                            },

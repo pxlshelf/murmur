@@ -318,7 +318,14 @@ of the database needed (Vercel deploys the page).
 their own, on a topic post of that workspace) and `set_feedback()`. Tests: pgTAP `feedback.test.sql`
 (7), RLS suite +9. Not done: vote history in `events` (REQ-043 asks for it; the table doesn't exist
 yet) and the confirmation note (needs weight learning, Phase 4).
-**Founder:** run Deploy database (the feedback migration) after the merge.
+Deploy database #24 applied it on murmur-dev (2026-12-25).
+
+**T-036 is done (edit a Topic):** Topics row menu → Edit. A trigger on `topics` (kind or terms
+changed) sends the Topic's matches back to `matched`; `process` re-runs the gate while scoring
+and calls `unmatch_topic_posts` for those that no longer fit (stage `unmatched`, out of the inbox,
+post page 404). Editing back brings them back. Old posts aren't searched for new keywords. Tests:
+pgTAP `topic_edit.test.sql` (6), `score.test.ts` updated. **Founder:** run Deploy database after
+the merge (migration and the changed `process` function).
 
 **Next: the Phase 2 exit gate.** Phase 2's tasks are all done (T-028 paused). The gate needs 7
 days on murmur-dev with the canary fresh, then the evidence, then the Phase 3 task list.
@@ -440,3 +447,4 @@ No blockers. These need checking before the task named:
 | 2026-12-25 | T-033 | Deploy #19 failed (Deno import endings), fixed in #44, deployed in #20. Hourly `engagement` job + re-score queue; unchanged totals store no row; FYI listed below the inbox | Phase 2 exit gate |
 | 2026-12-25 | T-034 | Deploy #22 (re-scoring live on dev). Post detail page with a plain reason and points per signal; inbox rows link to it | Phase 2 exit gate |
 | 2026-12-25 | T-035 | `feedback` table and `set_feedback()`; Useful / Not useful on the post page; RLS suite +9, pgTAP feedback (7) | Phase 2 exit gate |
+| 2026-12-25 | T-036 | Deploy #24 (feedback live). Edit a Topic; trigger requeues its matches; score step unmatches those that no longer fit | Phase 2 exit gate |

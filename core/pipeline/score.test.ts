@@ -9,24 +9,24 @@ const row: ToScore = {
 
 describe('score step', () => {
   it('scores rules only and stores the inputs without the post text', async () => {
-    const [s] = await scoreBatch([row]);
+    const {scores: [s]} = await scoreBatch([row]);
     expect(s).toMatchObject({topic_post_id: 'tp1', scoring_version: 'v1', rules_only: true});
     expect(JSON.stringify(s.inputs)).not.toContain('slow today');
     expect(s.total).toBe(58); // relevance 25 + source 4 over the 50 points available
   });
 
   it('gives the same hash for the same inputs and a new one when they change (TST-090)', async () => {
-    const [a, b, c] = await scoreBatch([row, {...row}, {...row, replies: 4}]);
+    const {scores: [a, b, c]} = await scoreBatch([row, {...row}, {...row, replies: 4}]);
     expect(a.inputs_hash).toBe(b.inputs_hash);
     expect(c.inputs_hash).not.toBe(a.inputs_hash);
   });
 
   it('scores Google News as news and other feeds as blogs', async () => {
-    const [news, blog] = await scoreBatch([{...row, source: 'rss', news: true}, {...row, source: 'rss'}]);
+    const {scores: [news, blog]} = await scoreBatch([{...row, source: 'rss', news: true}, {...row, source: 'rss'}]);
     expect(news.total).toBeGreaterThan(blog.total);
   });
 
-  it('skips a post the gate no longer lets in', async () => {
-    expect(await scoreBatch([{...row, excludes: ['slow']}])).toEqual([]);
+  it('unmatches a post the gate no longer lets in (an edited Topic)', async () => {
+    expect(await scoreBatch([{...row, excludes: ['slow']}])).toEqual({scores: [], unmatched: [row.id]});
   });
 });

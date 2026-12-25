@@ -70,6 +70,10 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
   URL that isn't a feed (field error with the fetch result); a deleted Topic's alerts already in
   the outbox (send is skipped if the Topic is deleted).
 - **Degraded:** a selected source is down → the form still saves; the Sources status says so.
+- **Edit (T-036):** each Topic's row menu → Edit, the same form and checks. New terms apply to
+  posts collected from then on; its matched posts are checked again within 5 minutes: those that
+  no longer fit leave the inbox, the rest are re-scored. Posts already collected aren't searched
+  again for new keywords.
 - **Built so far (T-029):** `/topics` (account menu → Topics): list, create, delete (soft, with a
   confirm). Every Topic collects from Hacker News. Keywords, excludes and competitors are typed
   with commas between them. Not built: edit, guided setup, choosing sources, RSS feeds (those need

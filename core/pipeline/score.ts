@@ -21,14 +21,17 @@ async function sha256(s: string): Promise<string> {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** One stored score per row. A row the gate no longer lets in (its Topic changed) is skipped. */
-export async function scoreBatch(rows: ToScore[]): Promise<ScoreRow[]> {
+/** One stored score per row; a row the gate no longer lets in (its Topic was edited) is unmatched instead. */
+export async function scoreBatch(rows: ToScore[]): Promise<{scores: ScoreRow[]; unmatched: string[]}> {
   const out: ScoreRow[] = [];
+  const unmatched: string[] = [];
   for (const r of rows) {
     const post = {title: r.title, body: r.body};
     const match = gate(r, post);
-    // shortcut: Topics can't be edited yet, so this can't happen from the app; when editing lands, mark such posts out of the Topic.
-    if (!match) continue;
+    if (!match) {
+      unmatched.push(r.id);
+      continue;
+    }
     const input: ScoreInput = {
       kind: r.kind, source: prior(r), match, post, ageHours: r.age_hours, replies: r.replies,
       reach: r.reach, speed: r.speed, label: null,
@@ -40,5 +43,5 @@ export async function scoreBatch(rows: ToScore[]): Promise<ScoreRow[]> {
       inputs_hash: await sha256(JSON.stringify(input)), total: s.total, bucket: s.bucket, rules_only: s.rulesOnly,
     });
   }
-  return out;
+  return {scores: out, unmatched};
 }
