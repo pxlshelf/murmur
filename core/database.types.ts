@@ -394,6 +394,14 @@ isOneToOne: false
               "body": string,"feed": string,"id": string,"source": string,"title": string
             }[]
                            },
+"posts_to_refresh":
+{ Args: { "p_limit": number,"p_now"?: string }; Returns: {
+              "external_id": string,"id": string
+            }[]
+                           },
+"queue_rescores":
+{ Args: { "p_now"?: string,"p_posts": (string)[] }; Returns: number
+                           },
 "release_job_lock":
 { Args: { "p_holder": string,"p_job": string }; Returns: undefined
                            },

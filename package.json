@@ -11,7 +11,7 @@
     "check:bundle": "node scripts/check-client-bundle.mts",
     "replay": "node scripts/replay.mts",
     "test:db": "supabase test db",
-    "verify": "next typegen && tsc --noEmit && eslint -c quartz.eslint.config.mjs . && eslint . && vitest run && npm run test:db"
+    "verify": "next typegen && tsc --noEmit && eslint -c quartz.eslint.config.mjs . && eslint . && vitest run --exclude '**/*.db.test.ts' && vitest run --no-file-parallelism .db.test && npm run test:db"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

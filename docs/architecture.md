@@ -204,7 +204,7 @@ stops well before the 150 s Free wall-clock limit and 2 s CPU limit.
 | `label-collect` | every 10 min | Open batches | Store results; past the 60 min deadline → `rules_only` |
 | `score` | every 5 min | 500 topic posts | Score, bucket; write outbox rows in the same transaction. **Built in T-032 as the last step of `process`, rules only** (no label stage yet to wait for): `score_inputs` → `core/domain/score.ts` → `save_scores`. It becomes its own job when labelling lands |
 | `explain` | every 5 min | 20 Act now posts | Synchronous Sonnet call (D4) |
-| `engagement` | hourly | Posts under 24 h old | Refresh engagement, queue re-scores |
+| `engagement` | hourly | Posts under 24 h old | Refresh engagement, queue re-scores. **Built in T-033** at 20 past the hour: HN posts that a live Topic matched and that have engagement (comments have none), 500 a run; waits while the HN breaker isn't closed; `queue_rescores` puts their topic posts back to `matched`, and `process` scores them again. A re-score with an unchanged total stores no row |
 | `send` | every minute | 50 outbox rows | Deliver alerts |
 | `digest` | hourly | Users whose local digest hour it is | Write digest outbox rows |
 | `insights` | weekly (Monday 06:00 UTC) | Topics | Themes and trends (Batch API) |
