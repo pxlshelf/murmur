@@ -121,7 +121,10 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
 
 ## FEAT-009 Inbox and post detail
 
-- **Built so far (T-033):** scores are refreshed hourly in a post's first 24 hours, and FYI posts
+- **Built so far (T-034):** each inbox row opens the post's page: its score, bucket, Topic, text,
+  a link to the original, and "Why this score": one plain sentence and the points per signal, with
+  left-out signals named (`explain()` in `core/domain/score.ts`).
+- **Built before (T-033):** scores are refreshed hourly in a post's first 24 hours, and FYI posts
   are listed below the inbox (newest 50 by score; founder, 2026-12-25, while scores are rules only).
 - **Built before (T-032):** the inbox shows Act now, then Review, by score (rules only), with
   the score and bucket on each row; FYI posts stay out. Before that (T-030) it listed the newest

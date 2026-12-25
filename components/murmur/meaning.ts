@@ -3,7 +3,7 @@
 import type {Kind} from '@/lib/quartz/kind';
 import type {StatusValue} from '@/components/quartz/ui/status';
 import type {SourceHealth} from '@/core/domain/source-health';
-import type {Bucket, Intent} from '@/core/domain/score';
+import type {Bucket, Intent, Signal} from '@/core/domain/score';
 import type {TopicKind} from '@/core/domain/topic';
 import type {BreakerState} from '@/core/pipeline/breaker';
 
@@ -18,6 +18,11 @@ export const intentMeaning = {
 
 // Buckets are never colour: rank order, a neutral label and the score in data type.
 export const bucketLabel = {act_now: 'Act now', review: 'Review', fyi: 'FYI'} as const satisfies Record<Bucket, string>;
+
+// Score signals, in the order the post detail lists them.
+export const signalLabel = {
+  relevance: 'Relevance', reach: 'Reach', speed: 'Speed', intent: 'Intent', sentiment: 'Sentiment', source: 'Source',
+} as const satisfies Record<Signal, string>;
 
 // Topic kinds are text, never a hue.
 export const topicKindLabel = {brand: 'Brand', niche: 'Niche or market', client_hunting: 'Client hunting'} as const satisfies Record<TopicKind, string>;

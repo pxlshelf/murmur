@@ -1,10 +1,10 @@
+import Link from 'next/link';
 import {Suspense} from 'react';
 import {AppShell} from '@/components/murmur/app-shell';
 import {bucketLabel} from '@/components/murmur/meaning';
 import {PageHeader, PageHeaderContent, PageHeaderDescription, PageHeaderRow, PageHeaderTitle} from '@/components/quartz/ui/page-header';
 import {Empty, EmptyDescription, EmptyHeader, EmptyTitle} from '@/components/quartz/ui/empty-state';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/quartz/ui/table';
-import {httpUrl} from '@/core/adapters/shared';
 import type {Bucket} from '@/core/domain/score';
 import {sourceLabel} from '@/core/domain/source-health';
 import {workspaces} from '@/lib/server/auth';
@@ -45,7 +45,7 @@ async function Posts({buckets, limit, title}: {buckets: Bucket[]; limit: number;
   const {current} = await workspaces();
   const supabase = await supabaseServer();
   const {data: rows, error} = await supabase.from('topic_posts')
-    .select('id, published_at, score_total, bucket, topics!inner(name), posts!inner(source, title, body, canonical_url)')
+    .select('id, published_at, score_total, bucket, topics!inner(name), posts!inner(source, title, body)')
     .eq('workspace_id', current.id).is('topics.deleted_at', null).in('bucket', buckets)
     // Act now is 75 and up, Review 50 to 74, so score order is bucket order.
     .order('score_total', {ascending: false}).order('published_at', {ascending: false, nullsFirst: false}).limit(limit);
@@ -75,17 +75,14 @@ async function Posts({buckets, limit, title}: {buckets: Bucket[]; limit: number;
       </TableHeader>
       <TableBody>
         {rows.map(r => {
-          // Post text is untrusted: React renders it as text, and only http(s) links are kept.
+          // Post text is untrusted: React renders it as text. The original link is on the post page.
           const text = r.posts.title || r.posts.body?.slice(0, 300) || 'Untitled post';
-          const href = r.posts.canonical_url && httpUrl(r.posts.canonical_url);
           return (
             <TableRow key={r.id}>
               <TableCell className="data">{r.score_total}</TableCell>
               <TableCell>{bucketLabel[r.bucket as Bucket]}</TableCell>
               <TableCell className="min-w-(--measure-short) whitespace-normal">
-                {href
-                  ? <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="line-clamp-2 text-text-1 decoration-1 underline-offset-4 hover:underline">{text}</a>
-                  : <span className="line-clamp-2">{text}</span>}
+                <Link href={`/posts/${r.id}`} className="line-clamp-2 text-text-1 decoration-1 underline-offset-4 hover:underline">{text}</Link>
               </TableCell>
               <TableCell>{r.topics.name}</TableCell>
               <TableCell>{sourceLabel[r.posts.source] ?? r.posts.source}</TableCell>

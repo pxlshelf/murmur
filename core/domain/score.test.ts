@@ -1,6 +1,6 @@
 // REQ-030 and REQ-031: the worked examples and bucket boundaries from docs/prd.md "Scoring specification".
 import {describe, expect, it} from 'vitest';
-import {bucketOf, score, type ScoreInput} from './score';
+import {bucketOf, explain, score, type ScoreInput} from './score';
 
 const hn: ScoreInput = {
   kind: 'brand', source: 'hn', match: {term: 'supabase', kind: 'keyword', inTitle: true},
@@ -47,5 +47,22 @@ describe('scoring v1', () => {
     expect(speed(6, 5)).toBeCloseTo(0.525);
     expect(speed(6, 11)).toBeCloseTo(0.3);
     expect(speed(30, 0)).toBe(0);
+  });
+});
+
+describe('explain (REQ-042)', () => {
+  it('says why each signal scored what it did, from the stored inputs', () => {
+    const rules = {...hn, label: null};
+    const why = explain(rules, score(rules).signals, 'Hacker News');
+    expect(why.relevance).toMatch(/is in the (title|text)/);
+    expect(why.reach).toContain('Hacker News posts from the last 14 days');
+    expect(why.intent).toMatch(/^Has (one|none) of “looking for”/);
+    expect(why.sentiment).toBe('Needs AI labels, which are not on yet');
+  });
+
+  it('says when there is nothing to compare yet', () => {
+    const input = {...hn, label: null, reach: null, speed: null};
+    const why = explain(input, score(input).signals, 'Hacker News');
+    expect([why.reach, why.speed]).toEqual(['No engagement figures to compare yet', 'No engagement change to compare yet']);
   });
 });

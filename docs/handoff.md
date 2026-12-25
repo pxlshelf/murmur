@@ -306,11 +306,12 @@ inbox lists FYI below Act now and Review (founder's choice while scores are rule
 Watch: `scores` grows by one row per changed total; check its size in the exit-gate evidence.
 Also: `verify` now runs the `*.db.test.ts` files one at a time (they share the local queue; in
 parallel, the real `process` run in one took another's rows).
-**Founder:** run Deploy database (migration, new `engagement` function, schedule).
+Deploy database #22 applied it on murmur-dev (2026-12-25).
 
-**Next: the Phase 2 exit gate (around 2026-12-31)**, then the Phase 3 task list.
-
-The Phase 2 exit gate still comes after 7 days of the canary (around 2026-12-31).
+**T-034 is done (post detail):** each inbox row opens `/posts/[id]` with the score, bucket, Topic,
+post text, a link to the original and "Why this score": one sentence and the points per signal
+(`explain()` beside the rules in `core/domain/score.ts`, tested). No AI, no new tables, no deploy
+of the database needed (Vercel deploys the page).
 
 **Next: the Phase 2 exit gate.** Phase 2's tasks are all done (T-028 paused). The gate needs 7
 days on murmur-dev with the canary fresh, then the evidence, then the Phase 3 task list.
@@ -430,3 +431,4 @@ No blockers. These need checking before the task named:
 | 2026-12-25 | T-031 | `core/domain/score.ts`: scoring v1, pure; 6 tests (worked examples 92 and 88, boundaries, rules only). OD-21 opened (intent phrases) | T-032 |
 | 2026-12-25 | T-032 | `scores` table, inbox columns; rules-only scoring as the last step of `process`; inbox ordered by score, FYI out; long posts wrap. pgTAP score (10), process.db test, RLS +9 | Phase 2 exit gate |
 | 2026-12-25 | T-033 | Deploy #19 failed (Deno import endings), fixed in #44, deployed in #20. Hourly `engagement` job + re-score queue; unchanged totals store no row; FYI listed below the inbox | Phase 2 exit gate |
+| 2026-12-25 | T-034 | Deploy #22 (re-scoring live on dev). Post detail page with a plain reason and points per signal; inbox rows link to it | Phase 2 exit gate |
