@@ -291,7 +291,10 @@ come from the source's last 14 days once it has 200 posts with engagement (murmu
 Review, a comment-only match 43 FYI hidden, long comments wrap. Not built: re-score in the first
 24 h (needs the engagement job), the "Not explained" mark, explain. Matches made before the deploy
 are still queued, so the first runs score them (500 a run).
-**Founder:** run Deploy database (the scores migration and the new `process` code).
+**Deploy (2026-12-25):** run #19 applied the scores migration, then failed deploying the Edge
+Functions: `core/domain/score.ts` imported `./gate` without `.ts`, which Deno can't load. The
+old `process` kept running (it works with the new tables but doesn't score). Fixed in the next PR,
+with a lint rule for it; Deploy database again after that merge.
 
 **Next: the Phase 2 exit gate (around 2026-12-31)**, then the Phase 3 task list.
 

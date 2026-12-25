@@ -1,7 +1,7 @@
 // Scoring v1 (REQ-030, REQ-031), defined once. Source of truth: docs/prd.md "Scoring specification".
 // Pure: the caller supplies the gate match, the percentiles and the AI label (or null for rules only).
-import {gate, type GateMatch, type GatePost} from './gate';
-import type {TopicKind} from './topic';
+import {gate, type GateMatch, type GatePost} from './gate.ts';
+import type {TopicKind} from './topic.ts';
 
 export const SCORING_VERSION = 'v1';
 
