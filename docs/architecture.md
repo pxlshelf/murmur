@@ -202,7 +202,7 @@ stops well before the 150 s Free wall-clock limit and 2 s CPU limit.
 | `process` | every 5 min | 500 posts | Dedupe, stories, gate → topic posts (normalise happens in `collect`, ADR-026). Dedupe built in T-021: one database call, `dedupe_posts`. Gate built in T-022: rules in `core/domain/gate.ts`; a post is checked only against Topics that collect from its source (for RSS, from the same feed); `items_in` = posts gated, `items_out` = topic posts made |
 | `label-submit` | every 15 min | Up to 1,000 topic posts | Spend check, then one Batch API request |
 | `label-collect` | every 10 min | Open batches | Store results; past the 60 min deadline → `rules_only` |
-| `score` | every 5 min | 500 topic posts | Score, bucket; write outbox rows in the same transaction |
+| `score` | every 5 min | 500 topic posts | Score, bucket; write outbox rows in the same transaction. **Built in T-032 as the last step of `process`, rules only** (no label stage yet to wait for): `score_inputs` → `core/domain/score.ts` → `save_scores`. It becomes its own job when labelling lands |
 | `explain` | every 5 min | 20 Act now posts | Synchronous Sonnet call (D4) |
 | `engagement` | hourly | Posts under 24 h old | Refresh engagement, queue re-scores |
 | `send` | every minute | 50 outbox rows | Deliver alerts |

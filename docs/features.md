@@ -121,10 +121,11 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
 
 ## FEAT-009 Inbox and post detail
 
-- **Built so far (T-030):** the home page lists the workspace's newest 100 matched posts, newest
-  first: the post (title, or the start of a comment, as plain text, linking to the original),
-  its Topic, source and published time in UTC. Deleted Topics' posts are left out. No scores,
-  buckets, filters, paging or detail sheet yet.
+- **Built so far (T-032):** the inbox shows Act now, then Review, by score (rules only), with
+  the score and bucket on each row; FYI posts stay out. Before that (T-030) it listed the newest
+  matches. Each row: the post (title, or the start of a comment, as plain text, linking to the original),
+  its Topic, source and published time in UTC. Deleted Topics' posts are left out. No filters,
+  paging, detail sheet or "Not explained" mark yet.
 - Inbox: Topic picker, bucket segmented control with counts, filter bar (search, source, intent,
   date), table of posts, docked detail sheet.
 - **States:**

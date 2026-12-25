@@ -1,9 +1,10 @@
 // The `process` job (architecture.md "Jobs and schedules"), every 5 minutes: dedupe posts into
-// stories (T-021, one database call), then gate them into Topics (T-022). One run at a time: the
+// stories (T-021, one database call), then gate them into Topics (T-022), then score the matches (T-032). One run at a time: the
 // job lock (ADR-025).
 import {restClient} from '../rest.ts';
 import {matchBatch, type PostToGate, type TopicToGate} from './gate.ts';
 import {restRunStore, runJob, type RunCounts} from './run.ts';
+import {scoreBatch, type ToScore} from './score.ts';
 
 const BATCH = 500;
 const LOCK_S = 300;
@@ -26,7 +27,10 @@ export function processJob(supabaseUrl: string, secretKey: string): Promise<RunC
       const matched = posts.length
         ? ((await rpc('save_gate', {p_posts: posts.map((p) => p.id), p_matches: matchBatch(posts, topics)})) as number)
         : 0;
-      log('info', `deduped ${deduped}, gated ${posts.length}, new topic posts ${matched}`);
+      // shortcut: scoring runs here, rules only, until the label stage exists to sit between (architecture.md).
+      const scores = await scoreBatch((await rpc('score_inputs', {p_limit: BATCH})) as ToScore[]);
+      const scored = scores.length ? ((await rpc('save_scores', {p_scores: scores})) as number) : 0;
+      log('info', `deduped ${deduped}, gated ${posts.length}, new topic posts ${matched}, scored ${scored}`);
       // items_in: posts gated this run; items_out: topic posts made (the gate's counts, REQ-028).
       return {items_in: posts.length, items_out: matched, items_failed: 0, cost_usd: 0};
     } finally {

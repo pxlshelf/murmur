@@ -281,16 +281,19 @@ examples, bucket boundaries, rules-only intent and sentiment, relevance, Client 
 Nothing calls it yet. Intent phrases for rules only: the spec's four examples for every kind
 (OD-21). `intents` and `buckets` moved from the meaning map to `score.ts`.
 
-**Next: T-032, scores in the inbox.** Exact prompt:
+**T-032 is done (scores in the inbox):** a migration adds `scores` (append-only, members read
+their own) and the inbox columns on `topic_posts`; `process` now scores each new match rules
+only as its last step (`score_inputs` → `core/domain/score.ts` → `save_scores`). Reach and Speed
+come from the source's last 14 days once it has 200 posts with engagement (murmur-dev's HN had
+269 on 2026-12-25). The inbox shows Act now, then Review, by score; FYI stays out. Tests: pgTAP
+`score.test.sql` (10, exact percentiles), `process.db.test.ts` (the real job twice: one score),
+4 unit tests for the step; RLS suite covers `scores`. Checked in Chrome locally: 78 Act now, 58
+Review, a comment-only match 43 FYI hidden, long comments wrap. Not built: re-score in the first
+24 h (needs the engagement job), the "Not explained" mark, explain. Matches made before the deploy
+are still queued, so the first runs score them (500 a run).
+**Founder:** run Deploy database (the scores migration and the new `process` code).
 
-```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-032 row in docs/roadmap.md, the
-Scoring specification in docs/prd.md, and scores and topic_posts in docs/data-model.md. Branch
-t-032-scores-in-inbox from main. Add the scores table and the topic_posts score columns, a score
-job on pg_cron that scores matched posts rules-only with core/domain/score.ts, and show Act now,
-then Review, by score in the inbox. Run npm run verify, check it in Chrome on localhost, update
-the docs in plain words and open one PR.
-```
+**Next: the Phase 2 exit gate (around 2026-12-31)**, then the Phase 3 task list.
 
 The Phase 2 exit gate still comes after 7 days of the canary (around 2026-12-31).
 
@@ -410,3 +413,4 @@ No blockers. These need checking before the task named:
 | 2026-12-24 | T-029 | Topics page (`/topics`): list, create, soft delete with confirm; `core/domain/topic.ts` validation (TST-198 part, 4 tests); unique live name per workspace (migration). HN only. Checked in Chrome locally; 516 and 1280 px | T-030 |
 | 2026-12-25 | T-030 | Deploy database #17 (unique-name index on dev). Plain inbox on `/`: newest 100 matches, Topic, source, UTC time, http(s) links only, deleted Topics left out. Checked in Chrome locally with test rows | Phase 2 exit gate |
 | 2026-12-25 | T-031 | `core/domain/score.ts`: scoring v1, pure; 6 tests (worked examples 92 and 88, boundaries, rules only). OD-21 opened (intent phrases) | T-032 |
+| 2026-12-25 | T-032 | `scores` table, inbox columns; rules-only scoring as the last step of `process`; inbox ordered by score, FYI out; long posts wrap. pgTAP score (10), process.db test, RLS +9 | Phase 2 exit gate |
