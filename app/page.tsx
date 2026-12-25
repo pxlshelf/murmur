@@ -1,14 +1,16 @@
 import {Suspense} from 'react';
 import {AppShell} from '@/components/murmur/app-shell';
+import {bucketLabel} from '@/components/murmur/meaning';
 import {PageHeader, PageHeaderContent, PageHeaderDescription, PageHeaderRow, PageHeaderTitle} from '@/components/quartz/ui/page-header';
 import {Empty, EmptyDescription, EmptyHeader, EmptyTitle} from '@/components/quartz/ui/empty-state';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/quartz/ui/table';
 import {httpUrl} from '@/core/adapters/shared';
+import type {Bucket} from '@/core/domain/score';
 import {sourceLabel} from '@/core/domain/source-health';
 import {workspaces} from '@/lib/server/auth';
 import {supabaseServer} from '@/lib/server/supabase';
 
-// shortcut: newest 100 only, no paging or filters; add them with the ranked inbox (FEAT-009).
+// shortcut: top 100 only, no paging or filters; add them with the full inbox (FEAT-009).
 const LIMIT = 100;
 const when = new Intl.DateTimeFormat('en-GB', {dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'});
 
@@ -19,7 +21,7 @@ export default function InboxPage() {
         <PageHeaderRow>
           <PageHeaderContent>
             <PageHeaderTitle>Inbox</PageHeaderTitle>
-            <PageHeaderDescription>The posts your Topics matched, newest first. Ranking comes next.</PageHeaderDescription>
+            <PageHeaderDescription>Act now first, then Review, by score. Scores use rules only for now; FYI posts stay out.</PageHeaderDescription>
           </PageHeaderContent>
         </PageHeaderRow>
       </PageHeader>
@@ -34,16 +36,17 @@ async function Posts() {
   const {current} = await workspaces();
   const supabase = await supabaseServer();
   const {data: rows, error} = await supabase.from('topic_posts')
-    .select('id, published_at, topics!inner(name), posts!inner(source, title, body, canonical_url)')
-    .eq('workspace_id', current.id).is('topics.deleted_at', null)
-    .order('published_at', {ascending: false, nullsFirst: false}).limit(LIMIT);
+    .select('id, published_at, score_total, bucket, topics!inner(name), posts!inner(source, title, body, canonical_url)')
+    .eq('workspace_id', current.id).is('topics.deleted_at', null).in('bucket', ['act_now', 'review'])
+    // Act now is 75 and up, Review 50 to 74, so score order is bucket order.
+    .order('score_total', {ascending: false}).order('published_at', {ascending: false, nullsFirst: false}).limit(LIMIT);
   if (error) throw new Error(`Could not load the inbox: ${error.message}`);
   if (!rows.length) {
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>No posts yet</EmptyTitle>
-          <EmptyDescription>Create a Topic under Topics in the account menu. Its first posts arrive within 20 minutes.</EmptyDescription>
+          <EmptyTitle>Nothing to act on or review yet</EmptyTitle>
+          <EmptyDescription>New matches are scored within 5 minutes. No Topic yet? Create one under Topics in the account menu.</EmptyDescription>
         </EmptyHeader>
       </Empty>
     );
@@ -52,6 +55,8 @@ async function Posts() {
     <Table title="Posts" count={rows.length}>
       <TableHeader>
         <TableRow>
+          <TableHead>Score</TableHead>
+          <TableHead>Bucket</TableHead>
           <TableHead>Post</TableHead>
           <TableHead>Topic</TableHead>
           <TableHead>Source</TableHead>
@@ -65,7 +70,9 @@ async function Posts() {
           const href = r.posts.canonical_url && httpUrl(r.posts.canonical_url);
           return (
             <TableRow key={r.id}>
-              <TableCell className="max-w-measure">
+              <TableCell className="data">{r.score_total}</TableCell>
+              <TableCell>{bucketLabel[r.bucket as Bucket]}</TableCell>
+              <TableCell className="min-w-(--measure-short) whitespace-normal">
                 {href
                   ? <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="line-clamp-2 text-text-1 decoration-1 underline-offset-4 hover:underline">{text}</a>
                   : <span className="line-clamp-2">{text}</span>}

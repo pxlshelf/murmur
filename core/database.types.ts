@@ -165,6 +165,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"scores": {
+                  Row: {
+                    "bucket": string,"created_at": string,"id": string,"inputs": NonNullable<Json>,"inputs_hash": string,"rules_only": boolean,"scoring_version": string,"signals": NonNullable<Json>,"topic_post_id": string,"total": number,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bucket": string,"created_at"?: string,"id"?: string,"inputs": NonNullable<Json>,"inputs_hash": string,"rules_only": boolean,"scoring_version": string,"signals": NonNullable<Json>,"topic_post_id": string,"total": number,"workspace_id": string
+                  }
+                  Update: {
+                    "bucket"?: string,"created_at"?: string,"id"?: string,"inputs"?: NonNullable<Json>,"inputs_hash"?: string,"rules_only"?: boolean,"scoring_version"?: string,"signals"?: NonNullable<Json>,"topic_post_id"?: string,"total"?: number,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scores_topic_post_id_fkey"
+      columns: ["topic_post_id"]
+isOneToOne: false
+      referencedRelation: "topic_posts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"source_state": {
                   Row: {
                     "breaker": string,"consecutive_failures": number,"last_error": string | null,"last_success_at": string | null,"next_probe_at": string | null,"opened_at": string | null,"requests_in_window": number,"source": string,"window_started_at": string | null
@@ -201,17 +221,23 @@ isOneToOne: false
                   ]
                 },"topic_posts": {
                   Row: {
-                    "attempts": number,"created_at": string,"id": string,"last_error": string | null,"locked_by": string | null,"locked_until": string | null,"matched_at": string,"next_attempt_at": string,"post_id": string,"published_at": string | null,"stage": string,"status": string,"topic_id": string,"workspace_id": string
+                    "attempts": number,"bucket": string | null,"created_at": string,"current_score_id": string | null,"id": string,"inbox_at": string | null,"last_error": string | null,"locked_by": string | null,"locked_until": string | null,"matched_at": string,"next_attempt_at": string,"post_id": string,"published_at": string | null,"score_total": number | null,"stage": string,"status": string,"topic_id": string,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"locked_by"?: string | null,"locked_until"?: string | null,"matched_at"?: string,"next_attempt_at"?: string,"post_id": string,"published_at"?: string | null,"stage"?: string,"status"?: string,"topic_id": string,"workspace_id": string
+                    "attempts"?: number,"bucket"?: string | null,"created_at"?: string,"current_score_id"?: string | null,"id"?: string,"inbox_at"?: string | null,"last_error"?: string | null,"locked_by"?: string | null,"locked_until"?: string | null,"matched_at"?: string,"next_attempt_at"?: string,"post_id": string,"published_at"?: string | null,"score_total"?: number | null,"stage"?: string,"status"?: string,"topic_id": string,"workspace_id": string
                   }
                   Update: {
-                    "attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"locked_by"?: string | null,"locked_until"?: string | null,"matched_at"?: string,"next_attempt_at"?: string,"post_id"?: string,"published_at"?: string | null,"stage"?: string,"status"?: string,"topic_id"?: string,"workspace_id"?: string
+                    "attempts"?: number,"bucket"?: string | null,"created_at"?: string,"current_score_id"?: string | null,"id"?: string,"inbox_at"?: string | null,"last_error"?: string | null,"locked_by"?: string | null,"locked_until"?: string | null,"matched_at"?: string,"next_attempt_at"?: string,"post_id"?: string,"published_at"?: string | null,"score_total"?: number | null,"stage"?: string,"status"?: string,"topic_id"?: string,"workspace_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "topic_posts_current_score_id_fkey"
+      columns: ["current_score_id"]
+isOneToOne: false
+      referencedRelation: "scores"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "topic_posts_post_id_fkey"
       columns: ["post_id"]
 isOneToOne: false
@@ -382,6 +408,14 @@ isOneToOne: false
                            },
 "save_gate":
 { Args: { "p_matches": Json,"p_posts": (string)[] }; Returns: number
+                           },
+"save_scores":
+{ Args: { "p_scores": Json }; Returns: number
+                           },
+"score_inputs":
+{ Args: { "p_limit": number,"p_now"?: string }; Returns: {
+              "age_hours": number,"body": string,"competitors": (string)[],"excludes": (string)[],"id": string,"keywords": (string)[],"kind": string,"news": boolean,"reach": number,"replies": number,"source": string,"speed": number,"title": string
+            }[]
                            },
 "set_member_role":
 { Args: { "new_role": string,"target": string,"ws": string }; Returns: undefined

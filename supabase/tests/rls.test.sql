@@ -8,7 +8,7 @@
 -- rows linked only to A's or only to B's topic.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(152);
+select plan(161);
 
 select set_config('t.a', (select id::text from public.workspaces where name = 'Workspace A'), true);
 select set_config('t.b', (select id::text from public.workspaces where name = 'Workspace B'), true);
@@ -42,6 +42,9 @@ values ('a0000000-0000-0000-0000-000000000002', 1), ('b0000000-0000-0000-0000-00
 insert into public.topic_posts (workspace_id, topic_id, post_id)
 values (current_setting('t.a')::uuid, 'a0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002'),
        (current_setting('t.b')::uuid, 'b0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000002');
+insert into public.scores (workspace_id, topic_post_id, scoring_version, signals, inputs, inputs_hash, total, bucket, rules_only)
+select workspace_id, id, 'v1', '{}', '{}', 'rls', 50, 'review', true from public.topic_posts
+where topic_id in ('a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001');
 
 create function pg_temp.ws(ws_col text, setting text) returns text language sql as $$
   select format('%I = %L', ws_col, current_setting(setting));
@@ -58,6 +61,7 @@ insert into rls_tables values
   ('topics', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'name = name || ''!'''),
   ('topic_sources', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'enabled = not enabled'),
   ('topic_posts', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'attempts = attempts + 1'),
+  ('scores', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'total = 0'),
   ('posts', 'id = ''a0000000-0000-0000-0000-000000000002''', 'id = ''b0000000-0000-0000-0000-000000000002''', 'title = ''x'''),
   ('post_engagement', 'post_id = ''a0000000-0000-0000-0000-000000000002''',
     'post_id = ''b0000000-0000-0000-0000-000000000002''', 'likes = likes + 1'),
