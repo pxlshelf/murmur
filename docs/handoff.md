@@ -294,7 +294,19 @@ are still queued, so the first runs score them (500 a run).
 **Deploy (2026-12-25):** run #19 applied the scores migration, then failed deploying the Edge
 Functions: `core/domain/score.ts` imported `./gate` without `.ts`, which Deno can't load. The
 old `process` kept running (it works with the new tables but doesn't score). Fixed in the next PR,
-with a lint rule for it; Deploy database again after that merge.
+with a lint rule for it (PR #44). Run #20 deployed it; the next `process` runs scored 274 topic
+posts (Canary: 15 Review, 249 FYI; the founder's Postgres Topic: 10 FYI, best 48: low HN
+engagement when first seen).
+
+**T-033 is done (re-scoring and the FYI list):** the hourly `engagement` job (20 past the hour)
+refreshes engagement for young matched HN posts and queues their re-scores; `save_scores` now skips
+a re-score whose total is unchanged; the watchdog expects `engagement` within 3 h 15 min. The
+inbox lists FYI below Act now and Review (founder's choice while scores are rules only). Tests:
+`engagement.test.ts` (3), pgTAP `rescore.test.sql` (9); both Edge Functions boot locally in Deno.
+Watch: `scores` grows by one row per changed total; check its size in the exit-gate evidence.
+Also: `verify` now runs the `*.db.test.ts` files one at a time (they share the local queue; in
+parallel, the real `process` run in one took another's rows).
+**Founder:** run Deploy database (migration, new `engagement` function, schedule).
 
 **Next: the Phase 2 exit gate (around 2026-12-31)**, then the Phase 3 task list.
 
@@ -417,3 +429,4 @@ No blockers. These need checking before the task named:
 | 2026-12-25 | T-030 | Deploy database #17 (unique-name index on dev). Plain inbox on `/`: newest 100 matches, Topic, source, UTC time, http(s) links only, deleted Topics left out. Checked in Chrome locally with test rows | Phase 2 exit gate |
 | 2026-12-25 | T-031 | `core/domain/score.ts`: scoring v1, pure; 6 tests (worked examples 92 and 88, boundaries, rules only). OD-21 opened (intent phrases) | T-032 |
 | 2026-12-25 | T-032 | `scores` table, inbox columns; rules-only scoring as the last step of `process`; inbox ordered by score, FYI out; long posts wrap. pgTAP score (10), process.db test, RLS +9 | Phase 2 exit gate |
+| 2026-12-25 | T-033 | Deploy #19 failed (Deno import endings), fixed in #44, deployed in #20. Hourly `engagement` job + re-score queue; unchanged totals store no row; FYI listed below the inbox | Phase 2 exit gate |

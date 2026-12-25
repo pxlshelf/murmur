@@ -77,7 +77,7 @@ not on noise. Each alert names its runbook.
 | Spend cap | Any Topic or workspace ≥ 80% of its daily cap; org spend ≥ 80% of the Console limit | R8 | RB-04 |
 | Alert backlog | Act now outbox rows not sent within 15 min of `scored_at` | R5 | RB-06 |
 | Health probe failing | `/api/health` non-200 twice in a row | R7 | RB-07 |
-| Job silent | A scheduled job has no successful run for longer than its limit: `collect` 45 min, `process` 15 min, `retention` 26 h (`silent_jobs()`). **Built (T-013).** | R3 | RB-09 |
+| Job silent | A scheduled job has no successful run for longer than its limit: `collect` 45 min, `process` 15 min, `engagement` 3 h 15 min, `retention` 26 h (`silent_jobs()`). **Built (T-013).** | R3 | RB-09 |
 | Watchdog silent | No `watchdog` `job_runs` row for 15 min, checked by the health endpoint, which reports `degraded`. The `Health check` GitHub Actions workflow calls it every 30 min and fails unless it says `ok`; GitHub emails the founder on a failed run. GitHub can start these runs late and turns them off after 60 days without commits | R3 | RB-07 |
 | DB size | `pg_database_size` > 70% of the 500 MB Free limit. **Built (T-025).** | R2, R7 | RB-08 |
 | Canary stale | The canary Topic has matched no post in 3 h. **Built (T-025).** | R4 | RB-01 |
