@@ -8,7 +8,7 @@ export type GatePost = {title: string | null; body: string | null};
 /** What let the post in. Scoring's relevance signal reads it (prd.md "Relevance"). */
 export type GateMatch = {term: string; kind: 'keyword' | 'competitor'; inTitle: boolean};
 
-const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+export const fold = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** null for a blank term. Word edges are letters and digits, so "next.js" and "c++" work. */

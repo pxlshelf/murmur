@@ -1,0 +1,81 @@
+'use client';
+import {useActionState, useState} from 'react';
+import {topicKindLabel} from '@/components/murmur/meaning';
+import {Button} from '@/components/quartz/ui/button';
+import {Dialog, DialogAction, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/quartz/ui/dialog';
+import {Field, FieldDescription, FieldError, FieldLabel, Form, FormActions, FormStatus} from '@/components/quartz/ui/field';
+import {Input} from '@/components/quartz/ui/input';
+import {NativeSelect, NativeSelectOption} from '@/components/quartz/ui/select';
+import {TableRowActions, TableRowActionsItem, TableRowActionsMenu} from '@/components/quartz/ui/table';
+import {topicKinds} from '@/core/domain/topic';
+import {createTopic, deleteTopic, type CreateTopicState} from './actions';
+
+export function TopicForm() {
+  const [state, action, pending] = useActionState<CreateTopicState, FormData>(createTopic, {});
+  const v = state.values;
+  // A new key per answer remounts the fields, so a refused form shows what was typed.
+  return (
+    <Form key={JSON.stringify(state)} action={action} pending={pending} errors={state.errors}>
+      <Field name="name">
+        <FieldLabel>Name</FieldLabel>
+        <Input name="name" defaultValue={v?.name} placeholder="Supabase" autoComplete="off" required />
+        <FieldError />
+      </Field>
+      <Field name="kind">
+        <FieldLabel>Kind</FieldLabel>
+        <NativeSelect name="kind" defaultValue={v?.kind ?? 'brand'}>
+          {topicKinds.map(k => <NativeSelectOption key={k} value={k}>{topicKindLabel[k]}</NativeSelectOption>)}
+        </NativeSelect>
+        <FieldError />
+      </Field>
+      <Field name="keywords">
+        <FieldLabel>Keywords</FieldLabel>
+        <Input name="keywords" defaultValue={v?.keywords} placeholder="supabase, row level security" autoComplete="off" required />
+        <FieldDescription>Separate them with commas. A post matches if it has any of them, as whole words.</FieldDescription>
+        <FieldError />
+      </Field>
+      <Field name="excludes">
+        <FieldLabel>Exclude words</FieldLabel>
+        <Input name="excludes" defaultValue={v?.excludes} placeholder="hiring" autoComplete="off" />
+        <FieldDescription>A post with any of these is left out. Optional.</FieldDescription>
+        <FieldError />
+      </Field>
+      <Field name="competitors">
+        <FieldLabel>Competitors</FieldLabel>
+        <Input name="competitors" defaultValue={v?.competitors} placeholder="Neon, Firebase" autoComplete="off" />
+        <FieldDescription>Posts naming them match too. Optional.</FieldDescription>
+        <FieldError />
+      </Field>
+      <FormActions>
+        <Button type="submit" pending={pending} pendingLabel="Creating">Create Topic</Button>
+      </FormActions>
+      {state.error && <FormStatus status="fail">{state.error}</FormStatus>}
+      {state.created && <FormStatus>Created {state.created}. Its first posts arrive within 20 minutes.</FormStatus>}
+    </Form>
+  );
+}
+
+export function TopicActions({id, name}: {id: string; name: string}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <TableRowActions>
+        <TableRowActionsMenu label={`Actions for ${name}`}>
+          <TableRowActionsItem variant="destructive" onClick={() => setOpen(true)}>Delete {name}</TableRowActionsItem>
+        </TableRowActionsMenu>
+      </TableRowActions>
+      <Dialog role="alertdialog" open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete {name}?</DialogTitle>
+            <DialogDescription>Murmur stops listening for it, and its posts leave the inbox.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="secondary" />}>Cancel</DialogClose>
+            <DialogAction variant="destructive" onAction={() => deleteTopic(id)}>Delete Topic</DialogAction>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

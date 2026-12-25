@@ -257,6 +257,29 @@ migration). The 16:00 UTC collect fetched 301 HN posts for the canary; the 16:05
 problems. To check the canary any time: `select count(*), max(matched_at) from topic_posts tp join
 workspaces w on w.id = tp.workspace_id where w.is_system;`. Not seen yet: a real alert in Slack.
 
+**T-029 is done (Topics page), started early by the founder (2026-12-24):** `/topics` lists,
+creates and deletes Topics; every Topic collects from Hacker News. A migration
+(`*_topic_name_unique.sql`) allows one live Topic per name in a workspace: during testing, a
+repeated submit saved the same Topic twice. Checked in Chrome on the local stack as `a@test`:
+create, a keyword equal to an exclude refused, a repeated name refused, delete with confirm.
+Seen at 516 px (Chrome's narrowest window here) and 1280 px, not 390. Not built: edit, guided
+setup, sources and RSS feeds (RSS needs the resolved-address check first). Found, not fixed:
+the dev overlay reports `Date.now()` during prerender in `AppShell`'s `Account`, on every page.
+**Founder:** run Deploy database for the unique-name migration before creating Topics on dev.
+
+**Next: T-030, the plain inbox.** Exact prompt:
+
+```text
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-030 row in docs/roadmap.md and
+FEAT-009 in docs/features.md. Branch t-030-plain-inbox from main. Replace the empty state on
+app/page.tsx with the current workspace's topic_posts joined to posts and topics (skip deleted
+Topics): title, Topic, source, published time, link to the original, newest first, plain text
+only (post content is untrusted). Quartz components only. Run npm run verify, check it in Chrome
+on localhost, update the docs in plain words and open one PR.
+```
+
+The Phase 2 exit gate still comes after 7 days of the canary (around 2026-12-31).
+
 **Next: the Phase 2 exit gate.** Phase 2's tasks are all done (T-028 paused). The gate needs 7
 days on murmur-dev with the canary fresh, then the evidence, then the Phase 3 task list.
 
@@ -369,3 +392,4 @@ No blockers. These need checking before the task named:
 | 2026-12-23 | T-013 | Founder rotated the ops Slack webhook and ran Deploy database (grants + PR #35). `job_runs` on murmur-dev: all three jobs `ok`, watchdog every 5 min. Slack delivery not seen yet | health check |
 | 2026-12-23 | T-013 | `Health check` workflow: every 30 min, curl `/api/health` (15 s timeout, 2 retries), fail unless `status` is `ok`. The live site's health already said `ok` (murmur-dev). Not run on GitHub before merge: scheduled and manual runs only work from `main` | T-025 |
 | 2026-12-24 | T-025 | Canary (migration: system workspace, HN Topic "github"); `freshness_p95()` (published → matched until Phase 3); `ops_problems()` with source down, dead letters, freshness, canary stale, DB size; watchdog posts each problem once. pgTAP `symptoms.test.sql` (11 checks, TST-040 fixed clock). Founder decided: no stuck-running check, any dead letter alerts. Not on murmur-dev until Deploy database | Phase 2 exit gate |
+| 2026-12-24 | T-029 | Topics page (`/topics`): list, create, soft delete with confirm; `core/domain/topic.ts` validation (TST-198 part, 4 tests); unique live name per workspace (migration). HN only. Checked in Chrome locally; 516 and 1280 px | T-030 |

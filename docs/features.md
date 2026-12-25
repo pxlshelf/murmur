@@ -70,6 +70,10 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
   URL that isn't a feed (field error with the fetch result); a deleted Topic's alerts already in
   the outbox (send is skipped if the Topic is deleted).
 - **Degraded:** a selected source is down → the form still saves; the Sources status says so.
+- **Built so far (T-029):** `/topics` (account menu → Topics): list, create, delete (soft, with a
+  confirm). Every Topic collects from Hacker News. Keywords, excludes and competitors are typed
+  with commas between them. Not built: edit, guided setup, choosing sources, RSS feeds (those need
+  the resolved-address check in `core/adapters/rss`).
 
 ## FEAT-004 Listening engine
 

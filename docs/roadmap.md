@@ -112,7 +112,13 @@ proves it.
   ≥ 7 of 10 Act now posts judged useful by the labeller (H-002, measured on the labelled set, not
   user clicks); TST-080 and TST-090 green; AI cost per Topic per day measured on dev and within
   the cap; Topic setup timed under 5 minutes with 3 test users.
-- **Tasks:** written when Phase 2 closes.
+- **Tasks:** the full list is written when Phase 2 closes. **Founder (2026-12-24):** start the
+  two smallest visible steps now, while the canary collects the Phase 2 evidence:
+
+| Task | What | IDs | Files / modules | Depends on | Done-check |
+|---|---|---|---|---|---|
+| T-029 | **Topics page.** List, create and delete Topics in the current workspace; validation once in `core/domain/topic.ts`; one live Topic per name; every Topic collects from Hacker News. Not yet: editing, guided setup (REQ-012), choosing sources and RSS feeds (REQ-013). | REQ-010, TST-198 (validation) | `app/topics/*`, `core/domain/topic.ts`, migration `*_topic_name_unique.sql` | T-022 | Create a Topic, see its HN source due; a keyword equal to an exclude and a repeated name are refused; delete asks first and the Topic stops collecting |
+| T-030 | **Plain inbox.** The current workspace's matched posts, newest first, with the Topic and a link to the original. No scores, buckets or AI yet. | REQ-040 (unranked first step) | `app/page.tsx` | T-029 | A new Topic's matches show up after the next collect and process runs; a deleted Topic's posts don't |
 
 ## Phase 4: Beta
 
