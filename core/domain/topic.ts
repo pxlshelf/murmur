@@ -1,6 +1,6 @@
 // What a valid Topic is (REQ-010), defined once. The form and anything else that saves a Topic
 // call parseTopic. Terms compare the way the gate matches them (case and accents ignored).
-import {fold} from './gate';
+import {fold} from './gate.ts';
 
 export const topicKinds = ['brand', 'niche', 'client_hunting'] as const;
 export type TopicKind = (typeof topicKinds)[number];

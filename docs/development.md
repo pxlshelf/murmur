@@ -75,6 +75,10 @@ local file or an agent session** ([security.md](security.md#secrets)).
   make a link with the local Auth admin API instead: `POST /auth/v1/admin/generate_link`
   `{"type":"magiclink","email":"a@test"}` with the local service key, then open
   `/auth/callback?token_hash=<hashed_token>&type=magiclink&next=/topics`. Google sign-in isn't set up locally.
+- **Edge Functions locally:** the stack mounts each file a function imports when it starts, so after
+  adding a new file under `core/` run `npx supabase stop` and `npx supabase start`, or the local
+  function fails with "Module not found". Relative imports in `core/` need the `.ts` ending (Deno);
+  `npm run verify` lints for it.
 - **The watchdog locally (T-013):** it has no Slack webhook locally, so each local run fails with
   "OPS_SLACK_WEBHOOK_URL is not set" in `job_runs`. That's expected. It accepts only
   `https://hooks.slack.com/…` values, so a wrong value fails the run with a plain message (never

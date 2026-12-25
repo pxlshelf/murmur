@@ -13,6 +13,18 @@ const eslintConfig = defineConfig([
       "no-restricted-globals": ["error", { name: "fetch", message: "Use http() from core/http/client: it requires a timeout (NFR-013)." }],
     },
   },
+  // Edge Functions run core/ in Deno, which needs the file ending on every relative import
+  // (Deploy database run #19 failed on one without it).
+  {
+    files: ["core/**/*.ts", "supabase/functions/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", {
+        selector: "ImportDeclaration[source.value=/^\\.\\.?\\/.*(?<!\\.ts)$/]",
+        message: "Add .ts to relative imports: Edge Functions load core/ in Deno.",
+      }],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
