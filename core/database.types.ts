@@ -57,6 +57,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"feedback": {
+                  Row: {
+                    "created_at": string,"id": string,"score_id": string | null,"topic_post_id": string,"updated_at": string,"user_id": string,"value": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"score_id"?: string | null,"topic_post_id": string,"updated_at"?: string,"user_id"?: string,"value": string,"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"score_id"?: string | null,"topic_post_id"?: string,"updated_at"?: string,"user_id"?: string,"value"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feedback_score_id_fkey"
+      columns: ["score_id"]
+isOneToOne: false
+      referencedRelation: "scores"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feedback_topic_post_id_fkey"
+      columns: ["topic_post_id"]
+isOneToOne: false
+      referencedRelation: "topic_posts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feedback_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"job_locks": {
                   Row: {
                     "holder": string,"job": string,"locked_until": string
@@ -424,6 +456,9 @@ isOneToOne: false
 { Args: { "p_limit": number,"p_now"?: string }; Returns: {
               "age_hours": number,"body": string,"competitors": (string)[],"excludes": (string)[],"id": string,"keywords": (string)[],"kind": string,"news": boolean,"reach": number,"replies": number,"source": string,"speed": number,"title": string
             }[]
+                           },
+"set_feedback":
+{ Args: { "p_topic_post": string,"p_value": string }; Returns: number
                            },
 "set_member_role":
 { Args: { "new_role": string,"target": string,"ws": string }; Returns: undefined

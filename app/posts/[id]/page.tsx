@@ -8,8 +8,10 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/c
 import {httpUrl} from '@/core/adapters/shared';
 import {explain, signals, weights, type Bucket, type ScoreInput, type Signal, type SignalResult} from '@/core/domain/score';
 import {sourceLabel} from '@/core/domain/source-health';
-import {workspaces} from '@/lib/server/auth';
+import {currentUser, workspaces} from '@/lib/server/auth';
 import {supabaseServer} from '@/lib/server/supabase';
+import type {Vote} from './actions';
+import {Feedback} from './feedback';
 
 const when = new Intl.DateTimeFormat('en-GB', {dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'});
 const one = (n: number) => Math.round(n * 10) / 10;
@@ -34,6 +36,9 @@ async function Post({params}: {params: Promise<{id: string}>}) {
   // A malformed id is a missing post too, not a crash.
   if (error && error.code !== '22P02') throw new Error(`Could not load the post: ${error.message}`);
   if (!r) notFound();
+  const me = await currentUser();
+  const {data: mine, error: voteError} = await supabase.from('feedback').select('value').eq('topic_post_id', r.id).eq('user_id', me.id).maybeSingle();
+  if (voteError) throw new Error(`Could not load your feedback: ${voteError.message}`);
 
   // Post text is untrusted: React renders it as text, and only http(s) links are kept.
   const source = sourceLabel[r.posts.source] ?? r.posts.source;
@@ -57,6 +62,7 @@ async function Post({params}: {params: Promise<{id: string}>}) {
         <DataListItem><DataListLabel>Topic</DataListLabel><DataListValue>{r.topics.name}</DataListValue></DataListItem>
         <DataListItem><DataListLabel>Published (UTC)</DataListLabel><DataListValue numeric>{r.published_at ? when.format(new Date(r.published_at)) : 'Unknown'}</DataListValue></DataListItem>
       </DataList>
+      <Feedback topicPostId={r.id} current={(mine?.value ?? null) as Vote | null} />
       {r.posts.title && r.posts.body && (
         <section className="flex flex-col gap-2">
           <h2 className="type-heading">Post</h2>

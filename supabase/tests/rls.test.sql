@@ -8,7 +8,7 @@
 -- rows linked only to A's or only to B's topic.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(161);
+select plan(170);
 
 select set_config('t.a', (select id::text from public.workspaces where name = 'Workspace A'), true);
 select set_config('t.b', (select id::text from public.workspaces where name = 'Workspace B'), true);
@@ -45,6 +45,10 @@ values (current_setting('t.a')::uuid, 'a0000000-0000-0000-0000-000000000001', 'a
 insert into public.scores (workspace_id, topic_post_id, scoring_version, signals, inputs, inputs_hash, total, bucket, rules_only)
 select workspace_id, id, 'v1', '{}', '{}', 'rls', 50, 'review', true from public.topic_posts
 where topic_id in ('a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001');
+insert into public.feedback (workspace_id, topic_post_id, user_id, value)
+select workspace_id, id, case when topic_id = 'a0000000-0000-0000-0000-000000000001' then '00000000-0000-0000-0000-00000000000a'::uuid
+  else '00000000-0000-0000-0000-00000000000b'::uuid end, 'useful' from public.topic_posts
+where topic_id in ('a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001');
 
 create function pg_temp.ws(ws_col text, setting text) returns text language sql as $$
   select format('%I = %L', ws_col, current_setting(setting));
@@ -62,6 +66,7 @@ insert into rls_tables values
   ('topic_sources', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'enabled = not enabled'),
   ('topic_posts', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'attempts = attempts + 1'),
   ('scores', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'total = 0'),
+  ('feedback', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'value = ''not_useful'''),
   ('posts', 'id = ''a0000000-0000-0000-0000-000000000002''', 'id = ''b0000000-0000-0000-0000-000000000002''', 'title = ''x'''),
   ('post_engagement', 'post_id = ''a0000000-0000-0000-0000-000000000002''',
     'post_id = ''b0000000-0000-0000-0000-000000000002''', 'likes = likes + 1'),
@@ -102,7 +107,7 @@ select ok(pg_temp.act('00000000-0000-0000-0000-00000000000a',
   format('a@test sees its own rows in %s', tbl))
 from rls_tables where a_rows is not null order by tbl;
 
--- 112 checks: 14 tables x 2 people x select, insert, update, delete against workspace B.
+-- 120 checks: 15 tables x 2 people x select, insert, update, delete against workspace B.
 select ok(pg_temp.act(who, format(op, tbl, b_rows, change)) <= 0,
   format('%s cannot %s workspace B rows in %s', label, verb, tbl))
 from rls_tables
