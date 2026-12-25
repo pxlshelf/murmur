@@ -265,18 +265,18 @@ create, a keyword equal to an exclude refused, a repeated name refused, delete w
 Seen at 516 px (Chrome's narrowest window here) and 1280 px, not 390. Not built: edit, guided
 setup, sources and RSS feeds (RSS needs the resolved-address check first). Found, not fixed:
 the dev overlay reports `Date.now()` during prerender in `AppShell`'s `Account`, on every page.
-**Founder:** run Deploy database for the unique-name migration before creating Topics on dev.
+**Deployed (2026-12-25):** Deploy database run #17 on murmur-dev (dry run #16 listed only the
+unique-name migration); the index `topics_workspace_name` is there. Topics can be created on dev.
 
-**Next: T-030, the plain inbox.** Exact prompt:
+**T-030 is done (plain inbox):** the home page lists the workspace's newest 100 matched posts,
+newest first: post (title, or the first 300 characters of a comment, plain text, linked only if
+the address is http or https), Topic, source and published time in UTC. Deleted Topics' posts are
+left out. Checked in Chrome on the local stack as `a@test` with test rows: order, a deleted
+Topic's post hidden, `<script>` text shown as text, a `javascript:` link not linked; at 516 px
+the table scrolls inside its frame. Not built: paging, filters, the detail sheet, scores.
 
-```text
-Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-030 row in docs/roadmap.md and
-FEAT-009 in docs/features.md. Branch t-030-plain-inbox from main. Replace the empty state on
-app/page.tsx with the current workspace's topic_posts joined to posts and topics (skip deleted
-Topics): title, Topic, source, published time, link to the original, newest first, plain text
-only (post content is untrusted). Quartz components only. Run npm run verify, check it in Chrome
-on localhost, update the docs in plain words and open one PR.
-```
+**Next: the ranked inbox (Phase 3), after the Phase 2 exit gate.** Try it first on murmur-dev:
+create a Topic under Topics, wait about 20 minutes, open the inbox.
 
 The Phase 2 exit gate still comes after 7 days of the canary (around 2026-12-31).
 
@@ -393,3 +393,4 @@ No blockers. These need checking before the task named:
 | 2026-12-23 | T-013 | `Health check` workflow: every 30 min, curl `/api/health` (15 s timeout, 2 retries), fail unless `status` is `ok`. The live site's health already said `ok` (murmur-dev). Not run on GitHub before merge: scheduled and manual runs only work from `main` | T-025 |
 | 2026-12-24 | T-025 | Canary (migration: system workspace, HN Topic "github"); `freshness_p95()` (published → matched until Phase 3); `ops_problems()` with source down, dead letters, freshness, canary stale, DB size; watchdog posts each problem once. pgTAP `symptoms.test.sql` (11 checks, TST-040 fixed clock). Founder decided: no stuck-running check, any dead letter alerts. Not on murmur-dev until Deploy database | Phase 2 exit gate |
 | 2026-12-24 | T-029 | Topics page (`/topics`): list, create, soft delete with confirm; `core/domain/topic.ts` validation (TST-198 part, 4 tests); unique live name per workspace (migration). HN only. Checked in Chrome locally; 516 and 1280 px | T-030 |
+| 2026-12-25 | T-030 | Deploy database #17 (unique-name index on dev). Plain inbox on `/`: newest 100 matches, Topic, source, UTC time, http(s) links only, deleted Topics left out. Checked in Chrome locally with test rows | Phase 2 exit gate |
