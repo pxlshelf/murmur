@@ -3,12 +3,11 @@
 import type {Kind} from '@/lib/quartz/kind';
 import type {StatusValue} from '@/components/quartz/ui/status';
 import type {SourceHealth} from '@/core/domain/source-health';
+import type {Bucket, Intent} from '@/core/domain/score';
 import type {TopicKind} from '@/core/domain/topic';
 import type {BreakerState} from '@/core/pipeline/breaker';
 
 // Intent labels are Quartz's five kinds, shown as a word (D3, ADR-003). No intent: no kind.
-export const intents = ['complaint', 'churn_risk', 'buying', 'hiring', 'praise'] as const;
-export type Intent = (typeof intents)[number];
 export const intentMeaning = {
   complaint: {kind: 'agent', label: 'Complaint'},
   churn_risk: {kind: 'key', label: 'Churn risk'},
@@ -18,8 +17,6 @@ export const intentMeaning = {
 } as const satisfies Record<Intent, {kind: Kind; label: string}>;
 
 // Buckets are never colour: rank order, a neutral label and the score in data type.
-export const buckets = ['act_now', 'review', 'fyi'] as const;
-export type Bucket = (typeof buckets)[number];
 export const bucketLabel = {act_now: 'Act now', review: 'Review', fyi: 'FYI'} as const satisfies Record<Bucket, string>;
 
 // Topic kinds are text, never a hue.

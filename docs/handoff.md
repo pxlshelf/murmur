@@ -275,8 +275,22 @@ left out. Checked in Chrome on the local stack as `a@test` with test rows: order
 Topic's post hidden, `<script>` text shown as text, a `javascript:` link not linked; at 516 px
 the table scrolls inside its frame. Not built: paging, filters, the detail sheet, scores.
 
-**Next: the ranked inbox (Phase 3), after the Phase 2 exit gate.** Try it first on murmur-dev:
-create a Topic under Topics, wait about 20 minutes, open the inbox.
+**T-031 is done (rules scoring, the calculation), started early by the founder (2026-12-25):**
+`core/domain/score.ts` scores a post 0–100 by the prd.md spec, with 6 unit tests (both worked
+examples, bucket boundaries, rules-only intent and sentiment, relevance, Client hunting freshness).
+Nothing calls it yet. Intent phrases for rules only: the spec's four examples for every kind
+(OD-21). `intents` and `buckets` moved from the meaning map to `score.ts`.
+
+**Next: T-032, scores in the inbox.** Exact prompt:
+
+```text
+Read AGENTS.md, docs/README.md and docs/handoff.md, then the T-032 row in docs/roadmap.md, the
+Scoring specification in docs/prd.md, and scores and topic_posts in docs/data-model.md. Branch
+t-032-scores-in-inbox from main. Add the scores table and the topic_posts score columns, a score
+job on pg_cron that scores matched posts rules-only with core/domain/score.ts, and show Act now,
+then Review, by score in the inbox. Run npm run verify, check it in Chrome on localhost, update
+the docs in plain words and open one PR.
+```
 
 The Phase 2 exit gate still comes after 7 days of the canary (around 2026-12-31).
 
@@ -331,6 +345,7 @@ The founder decides each. Every `[OPEN]` in the docs points to one of these.
 | OD-18 | Where Quartz's Sidebar comes from | **Not in the registry (checked in T-001). Keep the layer-3 `AppShell` stand-in without a sidebar; add navigation in layer 3 when Phase 2 screens need it, and report the gap upstream** | `SKILL.md`'s page shell names Sidebar, but its component list doesn't | Use shadcn's own sidebar themed by Quartz tokens (risk: not Quartz-reviewed) |
 | OD-19 | Use Google News RSS at all | **Decided (founder, 2026-12-19): yes while Murmur is in personal use, remove later.** Flag `source.google_news_rss` is on by migration `20261219182042_google_news_flag.sql` | Every Google News feed says it is "solely" for "a personal feed reader for personal, non-commercial use", so it must go off before the first beta workspace (a Phase 4 dependency) | Publisher RSS feeds only |
 | OD-20 | Toolchain details: schema library, test runners, exact Supabase CLI commands | **Decide in T-001 to T-004** (Vitest decided in T-002; ASSUMED zod, Playwright) and record in development.md | Small, reversible choices best made with the code | Decide now without the code |
+| OD-21 | The rules-only intent phrases for each Topic kind | **Use the spec's four examples for every kind** ("looking for", "recommend", "hiring", "switching from"; `core/domain/score.ts`) until the evaluation set shows per-kind lists help | prd.md gives only examples ("such as") | A list per kind now (a guess) |
 
 ## Blockers and unverified facts
 
@@ -394,3 +409,4 @@ No blockers. These need checking before the task named:
 | 2026-12-24 | T-025 | Canary (migration: system workspace, HN Topic "github"); `freshness_p95()` (published → matched until Phase 3); `ops_problems()` with source down, dead letters, freshness, canary stale, DB size; watchdog posts each problem once. pgTAP `symptoms.test.sql` (11 checks, TST-040 fixed clock). Founder decided: no stuck-running check, any dead letter alerts. Not on murmur-dev until Deploy database | Phase 2 exit gate |
 | 2026-12-24 | T-029 | Topics page (`/topics`): list, create, soft delete with confirm; `core/domain/topic.ts` validation (TST-198 part, 4 tests); unique live name per workspace (migration). HN only. Checked in Chrome locally; 516 and 1280 px | T-030 |
 | 2026-12-25 | T-030 | Deploy database #17 (unique-name index on dev). Plain inbox on `/`: newest 100 matches, Topic, source, UTC time, http(s) links only, deleted Topics left out. Checked in Chrome locally with test rows | Phase 2 exit gate |
+| 2026-12-25 | T-031 | `core/domain/score.ts`: scoring v1, pure; 6 tests (worked examples 92 and 88, boundaries, rules only). OD-21 opened (intent phrases) | T-032 |
