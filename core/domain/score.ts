@@ -31,7 +31,7 @@ const intentValue: Record<Intent, Record<TopicKind, number>> = {
 };
 
 // shortcut: the spec's four example phrases for every kind; per-kind lists are [OPEN] OD-21, tune on the evaluation set.
-const intentPhrases = ['looking for', 'recommend', 'hiring', 'switching from'];
+export const intentPhrases = ['looking for', 'recommend', 'hiring', 'switching from'];
 
 export type Label = {intent: Intent | null; sentiment: number; aboutTopic: boolean};
 export type ScoreInput = {
@@ -82,4 +82,26 @@ export function score(input: ScoreInput): Score {
   // Missing signals are left out and the rest renormalised (prd.md "Missing signals").
   const total = Math.round((100 * points) / available);
   return {total, bucket: bucketOf(total), rulesOnly: !label, signals: out};
+}
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+/** One plain sentence per signal: why it scored what it did (REQ-042). `source` is the source's display name. */
+export function explain(input: Omit<ScoreInput, 'post'>, scored: Record<Signal, SignalResult>, source: string): Record<Signal, string> {
+  const {match, label} = input;
+  const phrases = intentPhrases.map((p) => `“${p}”`).join(', ');
+  return {
+    relevance: (match.kind === 'competitor' ? `Names the competitor “${match.term}”`
+      : match.inTitle ? `“${match.term}” is in the title` : `“${match.term}” is in the text, not the title`)
+      + (label && !label.aboutTopic ? '; the AI label says it is not about the Topic' : ''),
+    reach: input.reach === null ? 'No engagement figures to compare yet'
+      : `More engagement than ${pct(input.reach)} of ${source} posts from the last 14 days`,
+    speed: input.kind === 'client_hunting'
+      ? `${Math.round(input.ageHours)} h old${input.replies === null ? '' : `, ${input.replies} replies`}: newer and less answered scores higher`
+      : input.speed === null ? 'No engagement change to compare yet'
+        : `Gained engagement faster than ${pct(input.speed)} of ${source} posts of a similar age`,
+    intent: label ? 'From the AI label' : scored.intent.value > 0 ? `Has one of ${phrases}` : `Has none of ${phrases}`,
+    sentiment: label ? 'From the AI label' : 'Needs AI labels, which are not on yet',
+    source: `How much ${source} posts usually matter`,
+  };
 }
