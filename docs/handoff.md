@@ -463,3 +463,4 @@ No blockers. These need checking before the task named:
 | 2026-12-26 | T-038 | RSS feeds per Topic: HN on or off and feed URLs in the Topic form, each new feed fetched once; feed fetches check the resolved address and every redirect | Phase 2 exit gate |
 | 2026-12-26 | T-039 | Deploy #28 (RSS live; PostgreSQL feed on the Postgres Topic collected and scored on murmur-dev). Fixed address: production already runs on `murmur-dev`; ADR-022 amended, development.md says so | T-040 inbox filters |
 | 2026-12-26 | T-040 | Inbox filters: Topic picker, Act now and Review / FYI switch with counts, 50 a page; filters in the address | Phase 2 exit gate |
+| 2026-12-26 | T-041 | Match preview in the Topic form (REQ-012 first part). Migration `preview_posts(ws)` (security definer: own feeds' posts and own matches only; pgTAP `match_preview.test.sql`). Founder added 14 feeds on murmur-dev (all fetched clean at 12:00). Needs Deploy database | Phase 2 exit gate |

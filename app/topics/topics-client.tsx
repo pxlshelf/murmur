@@ -1,5 +1,5 @@
 'use client';
-import {useActionState, useState} from 'react';
+import {useActionState, useState, useTransition} from 'react';
 import {topicKindLabel} from '@/components/murmur/meaning';
 import {Button} from '@/components/quartz/ui/button';
 import {Checkbox} from '@/components/quartz/ui/checkbox';
@@ -9,7 +9,7 @@ import {Input} from '@/components/quartz/ui/input';
 import {NativeSelect, NativeSelectOption} from '@/components/quartz/ui/select';
 import {TableRowActions, TableRowActionsItem, TableRowActionsMenu} from '@/components/quartz/ui/table';
 import {topicKinds, type TopicInput} from '@/core/domain/topic';
-import {createTopic, deleteTopic, updateTopic, type CreateTopicState} from './actions';
+import {createTopic, deleteTopic, previewTopic, updateTopic, type CreateTopicState, type Preview} from './actions';
 
 /** Creates a Topic, or with `edit` saves changes to one (its current values fill the fields). */
 export function TopicForm({edit}: {edit?: {id: string; values: TopicInput}}) {
@@ -48,6 +48,7 @@ export function TopicForm({edit}: {edit?: {id: string; values: TopicInput}}) {
         <FieldDescription>Posts naming them match too. Optional.</FieldDescription>
         <FieldError />
       </Field>
+      <MatchPreview />
       <label className="flex items-center gap-2 type-label"><Checkbox name="hn" defaultChecked={v?.hn ?? true} />Collect from Hacker News</label>
       <Field name="feeds">
         <FieldLabel>RSS feeds</FieldLabel>
@@ -64,6 +65,33 @@ export function TopicForm({edit}: {edit?: {id: string; values: TopicInput}}) {
       {state.saved && <FormStatus>Saved. New posts use the new terms and sources; its matched posts are checked again within 5 minutes.</FormStatus>}
       {state.created && <FormStatus>Created {state.created}. Its first posts arrive within the hour.</FormStatus>}
     </Form>
+  );
+}
+
+/** Tries the typed terms on recent posts without saving, so a weak keyword shows before the first run. */
+function MatchPreview() {
+  const [result, setResult] = useState<Preview>();
+  const [pending, start] = useTransition();
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <Button type="button" variant="secondary" size="sm" pending={pending} pendingLabel="Checking"
+        onClick={e => { const form = e.currentTarget.form; if (form) start(async () => setResult(await previewTopic(new FormData(form)))); }}>
+        Preview matches
+      </Button>
+      {result && ('error' in result
+        ? <FormStatus status="fail">{result.error}</FormStatus>
+        : <>
+            <p className="type-body-sm text-text-2">
+              {result.matched} of {result.total} recent posts match: the last 7 days of this workspace&rsquo;s feeds and matches.
+              Hacker News is searched per keyword, so a new keyword&rsquo;s Hacker News posts arrive after saving.
+            </p>
+            {result.examples.length > 0 && (
+              <ul className="flex list-disc flex-col gap-1 pl-5 type-body-sm">
+                {result.examples.map((title, i) => <li key={i} className="wrap-anywhere">{title}</li>)}
+              </ul>
+            )}
+          </>)}
+    </div>
   );
 }
 

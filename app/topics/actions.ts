@@ -1,6 +1,7 @@
 'use server';
 import {refresh} from 'next/cache';
-import {parseTopic, rssFeed, type Sources, type TopicErrors, type TopicInput} from '@/core/domain/topic';
+import {preview} from '@/core/domain/gate';
+import {parseTopic, rssFeed, splitTerms, type Sources, type TopicErrors, type TopicInput} from '@/core/domain/topic';
 import {workspaces} from '@/lib/server/auth';
 import {checkFeed} from '@/lib/server/feed-check';
 import {supabaseServer} from '@/lib/server/supabase';
@@ -94,4 +95,19 @@ export async function deleteTopic(id: string): Promise<void> {
   if (error) throw new Error(`Could not delete the Topic: ${error.message}`);
   if (!data.length) throw new Error('That Topic is already gone');
   refresh();
+}
+
+export type Preview = {error: string} | {matched: number; total: number; examples: string[]};
+
+/** Tries the typed terms on the last 7 days of posts this workspace can see (REQ-012). Saves nothing. */
+export async function previewTopic(form: FormData): Promise<Preview> {
+  const terms = (name: string) => splitTerms(String(form.get(name) ?? ''));
+  const topic = {keywords: terms('keywords'), excludes: terms('excludes'), competitors: terms('competitors')};
+  if (!topic.keywords.length) return {error: 'Add a keyword to preview'};
+  const {current} = await workspaces();
+  const supabase = await supabaseServer();
+  const {data, error} = await supabase.rpc('preview_posts', {ws: current.id});
+  if (error) return {error: `Could not load recent posts: ${error.message}`};
+  const {matched, examples} = preview(topic, data);
+  return {matched, total: data.length, examples: examples.map(p => p.title || p.body?.slice(0, 120) || 'Untitled post')};
 }
