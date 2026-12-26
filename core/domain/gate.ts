@@ -33,3 +33,9 @@ export function gate(topic: GateTopic, post: GatePost): GateMatch | null {
   }
   return null;
 }
+
+/** How many of `posts` the terms let in, and the first `show` of them in the order given (REQ-012 preview). */
+export function preview<P extends GatePost>(topic: GateTopic, posts: readonly P[], show = 5): {matched: number; examples: P[]} {
+  const hits = posts.filter((p) => gate(topic, p));
+  return {matched: hits.length, examples: hits.slice(0, show)};
+}

@@ -1,6 +1,6 @@
 // TST-195: the gate's rules.
 import {describe, expect, it} from 'vitest';
-import {gate} from './gate';
+import {gate, preview} from './gate';
 
 const topic = {keywords: ['supabase', 'row level security', 'next.js'], excludes: ['hiring'], competitors: ['Neon', 'c++']};
 const post = (title: string | null, body: string | null = null) => ({title, body});
@@ -40,5 +40,14 @@ describe('gate (TST-195)', () => {
     expect(gate({keywords: [], excludes: [], competitors: []}, post('supabase'))).toBeNull();
     expect(gate(topic, post(null, null))).toBeNull();
     expect(gate({keywords: ['  '], excludes: [' '], competitors: []}, post('anything'))).toBeNull();
+  });
+});
+
+describe('preview (REQ-012)', () => {
+  it('counts what the terms let in and keeps the first few in order', () => {
+    const posts = ['Supabase auth', 'hiring: supabase dev', 'Neon branching', 'unrelated', 'supabase again'].map((title) => ({title, body: null}));
+    const r = preview({keywords: ['supabase'], excludes: ['hiring'], competitors: ['neon']}, posts, 2);
+    expect(r.matched).toBe(3);
+    expect(r.examples.map((p) => p.title)).toEqual(['Supabase auth', 'Neon branching']);
   });
 });

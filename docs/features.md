@@ -81,7 +81,13 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
   URLs, commas between them). Each new feed is fetched once before saving; a feed that fails says
   why (not a feed, no such site, a private address, the site's answer). A Topic needs at least one
   source. A feed taken off is switched off, not deleted. The table shows each Topic's sources. Not
-  built: guided setup (REQ-012), a Google News choice in the form.
+  built: a Google News choice in the form.
+- **Built (T-041, REQ-012 first part):** "Preview matches" in the Topic form tries the typed keywords,
+  exclude words and competitors on the last 7 days of posts the workspace may see (all its feeds'
+  posts, matched or not, and its Topics' matches; newest 1,000), with the gate itself, and shows the
+  count and 5 example titles. Saves nothing. Hacker News is searched per keyword, so a new keyword's
+  Hacker News posts can't be previewed. Not built: keyword suggestions, a setup wizard, the
+  setup-time measure.
 
 ## FEAT-004 Listening engine
 

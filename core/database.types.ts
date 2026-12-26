@@ -431,6 +431,11 @@ isOneToOne: false
               "external_id": string,"id": string
             }[]
                            },
+"preview_posts":
+{ Args: { "ws": string }; Returns: {
+              "body": string,"canonical_url": string,"published_at": string,"title": string
+            }[]
+                           },
 "queue_rescores":
 { Args: { "p_now"?: string,"p_posts": (string)[] }; Returns: number
                            },
