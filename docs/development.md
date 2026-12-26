@@ -185,11 +185,13 @@ Settings the **hosted** project needs (founder, in the Supabase dashboard; local
   protection on GitHub Free.
 - Every PR gets a Vercel preview (Preview env vars → `murmur-dev`, never production). The founder
   clicks through it before merging.
+- **The founder's everyday address is `https://pxlshelf-murmur.vercel.app`** (production, on
+  `murmur-dev` until `murmur-prod` exists: ADR-022 amendment). It updates on every merge to `main`.
 - **Which database is this deployment using?** Open `/api/health` on it. It answers
   `{"status":"ok","project":"<ref>"}`: `<ref>` is the Supabase project ID (the part before
   `.supabase.co`), or `local` for the Docker stack. `down` (503) means Supabase's
-  `/auth/v1/health` didn't answer OK within 3 s; `misconfigured` (503) means the Supabase variables aren't set. Production says
-  `misconfigured` until `murmur-prod` exists at Phase 4 ([ADR-022](decisions/ADR-022-prod-project-later.md)).
+  `/auth/v1/health` didn't answer OK within 3 s; `misconfigured` (503) means the Supabase variables aren't set. Production shows the
+  `murmur-dev` ref until `murmur-prod` exists at Phase 4 ([ADR-022](decisions/ADR-022-prod-project-later.md), amended).
 - PR description: task ID, REQ/NFR/FEAT IDs, the done-check command and its real output, screen
   captures at 390 and 1280 px in both themes for UI changes, docs updated.
 
