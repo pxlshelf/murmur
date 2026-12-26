@@ -27,7 +27,7 @@ founder.
 | [ADR-019](ADR-019-global-posts-tenant-links.md) | Global posts, per-Topic tenant links | Proposed |
 | [ADR-020](ADR-020-reddit-official-api-only.md) | Reddit only via the official API after approval | Proposed |
 | [ADR-021](ADR-021-free-tier-first.md) | Free tiers first; paid needs a measured trigger | Accepted |
-| [ADR-022](ADR-022-prod-project-later.md) | Create `murmur-prod` at Phase 4 entry, not in T-005 | Accepted |
+| [ADR-022](ADR-022-prod-project-later.md) | Create `murmur-prod` at Phase 4 entry, not in T-005 | Accepted (amended 2026-12-26: production uses `murmur-dev` until then) |
 | [ADR-023](ADR-023-signup-trigger.md) | A database trigger, not an app call, creates the workspace at sign-up | Accepted |
 | [ADR-024](ADR-024-sign-in-methods.md) | Sign in with an email link and Google now; Claude next; password and ChatGPT later | Accepted |
 | [ADR-025](ADR-025-job-lock-and-cron-auth.md) | Job lock as a row with an expiry; pg_cron calls jobs with the secret key from Vault | Accepted |

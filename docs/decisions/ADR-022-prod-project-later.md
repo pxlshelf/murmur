@@ -1,6 +1,6 @@
 # ADR-022: Create `murmur-prod` at Phase 4 entry, not in T-005
 
-- **Status:** Accepted
+- **Status:** Accepted; amended 2026-12-26 (see Amendment)
 - **Date:** 2026-12-18
 - **Deciders:** Founder (T-005)
 - **Requirements:** NFR-011
@@ -35,6 +35,20 @@ need restoring, and its keys would exist months before anything needs them.
 ## Cost and upgrade trigger
 
 No cost now. Creating `murmur-prod` follows OD-11's trigger (Phase 4 entry).
+
+## Amendment (2026-12-26, T-039)
+
+Vercel **Production** already has the `murmur-dev` variables: `/api/health` on
+`https://pxlshelf-murmur.vercel.app` answers `{"status":"ok","project":"qqnceukkrfngmmypmafz"}`
+(checked 2026-12-26). The founder set them for the T-009 live check. This is now the decision, not
+an accident: until `murmur-prod` exists, the production address is the founder's fixed address for
+using Murmur on `murmur-dev`, and it updates on every merge to `main`. PR previews still point at
+`murmur-dev` too.
+
+- Risk: anyone with the address reaches the sign-in page. Sign-in is by email link or Google
+  (Testing mode, listed users only), and RLS keeps each workspace to its members.
+- At Phase 4 entry, Production's variables move to `murmur-prod` before the first beta user; the
+  test above (health shows the `murmur-prod` ref) still applies.
 
 ## Links
 

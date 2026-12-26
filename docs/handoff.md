@@ -461,3 +461,4 @@ No blockers. These need checking before the task named:
 | 2026-12-25 | T-036 | Deploy #24 (feedback live). Edit a Topic; trigger requeues its matches; score step unmatches those that no longer fit | Phase 2 exit gate |
 | 2026-12-26 | T-037 | Deploy #26 (Topic edit live). Cleanup: 390 px check of inbox, post and Topics pages; a body-only post now shows its whole body and long words wrap; `io()` in `supabaseServer` ends the dev `Date.now()` warning | Phase 2 exit gate |
 | 2026-12-26 | T-038 | RSS feeds per Topic: HN on or off and feed URLs in the Topic form, each new feed fetched once; feed fetches check the resolved address and every redirect | Phase 2 exit gate |
+| 2026-12-26 | T-039 | Deploy #28 (RSS live; PostgreSQL feed on the Postgres Topic collected and scored on murmur-dev). Fixed address: production already runs on `murmur-dev`; ADR-022 amended, development.md says so | T-040 inbox filters |
