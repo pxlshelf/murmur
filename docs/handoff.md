@@ -327,6 +327,17 @@ post page 404). Editing back brings them back. Old posts aren't searched for new
 pgTAP `topic_edit.test.sql` (6), `score.test.ts` updated. Deploy database #26 applied it on murmur-dev
 (2026-12-25).
 
+**T-038 is done (RSS feeds per Topic, REQ-013):** the Topic form has "Collect from Hacker News" and
+"RSS feeds". `parseTopic` checks the URLs (http(s), at most 10, at least one source); the action
+fetches each new feed once through the real adapter (`lib/server/feed-check.ts`) and says why one
+fails. The RSS adapter now takes a required `guard`: `publicOnly(resolve)` refuses a host that is,
+or resolves to, a private address, on every hop of a redirect (followed by hand, at most 3).
+`collect` passes a `Deno.resolveDns` lookup (tried in the local Edge runtime). Members may change
+only `config` and `enabled` on `topic_sources` (grant), so editing adds new rows and switches the
+rest on or off. **No migration**; Deploy database is still needed, to deploy the changed `collect`
+function. `[OPEN]` 10 feeds per Topic is my default (keeps a run inside the RSS budget); say if
+you want another number.
+
 **Next: the Phase 2 exit gate.** Phase 2's tasks are all done (T-028 paused). The gate needs 7
 days on murmur-dev with the canary fresh, then the evidence, then the Phase 3 task list.
 
@@ -449,3 +460,4 @@ No blockers. These need checking before the task named:
 | 2026-12-25 | T-035 | `feedback` table and `set_feedback()`; Useful / Not useful on the post page; RLS suite +9, pgTAP feedback (7) | Phase 2 exit gate |
 | 2026-12-25 | T-036 | Deploy #24 (feedback live). Edit a Topic; trigger requeues its matches; score step unmatches those that no longer fit | Phase 2 exit gate |
 | 2026-12-26 | T-037 | Deploy #26 (Topic edit live). Cleanup: 390 px check of inbox, post and Topics pages; a body-only post now shows its whole body and long words wrap; `io()` in `supabaseServer` ends the dev `Date.now()` warning | Phase 2 exit gate |
+| 2026-12-26 | T-038 | RSS feeds per Topic: HN on or off and feed URLs in the Topic form, each new feed fetched once; feed fetches check the resolved address and every redirect | Phase 2 exit gate |

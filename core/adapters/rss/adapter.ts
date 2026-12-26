@@ -7,6 +7,8 @@ import type {SourceAdapter} from '../types.ts';
 import {decodeEntities, htmlToText, httpUrl, rateLimitOf} from '../shared.ts';
 
 export type RssOptions = {
+  /** Runs before every request, redirects included; throws to refuse the URL. Production passes publicOnly. */
+  guard: (url: URL) => Promise<void>;
   /** Per request (architecture.md default: 15 s). */
   timeoutMs?: number;
   /** First retry backoff; tests make it small. */
@@ -14,6 +16,7 @@ export type RssOptions = {
 };
 
 const RETRIES = 2;
+const MAX_REDIRECTS = 3;
 const MAX_CHARS = 5_000_000;
 const USER_AGENT = 'Murmur/0.1 (feed reader)';
 const ROOT = /<(rss|feed|rdf:RDF)[\s>]/;
@@ -36,6 +39,24 @@ function isPrivateHost(host: string): boolean {
     || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
 }
 
+/** Looks up a host's addresses (A and AAAA); the runtime supplies it, since core/ takes web APIs only. */
+export type Resolve = (host: string) => Promise<string[]>;
+
+const PRIVATE = 'rss: feed url points at a private address';
+
+/** Refuses a URL whose host is, or resolves to, an address inside our own network: feed URLs come from people. */
+export function publicOnly(resolve: Resolve): RssOptions['guard'] {
+  return async (url) => {
+    const host = url.hostname;
+    if (isPrivateHost(host)) throw new Error(PRIVATE);
+    if (host.startsWith('[') || /^[\d.]+$/.test(host)) return; // an address already, checked above
+    const addresses = await resolve(host);
+    if (!addresses.length) throw new Error(`rss: ${host} has no address`);
+    // shortcut: fetch looks the name up again, so a host that changes its answer in between (DNS rebinding) gets through; pin the checked address if that ever matters.
+    if (addresses.some((a) => isPrivateHost(a.includes(':') ? `[${a}]` : a))) throw new Error(PRIVATE);
+  };
+}
+
 /**
  * The URL to fetch for one topic_sources row: config {url} or {google_news: true}. Null while
  * Google News is off. Throws on a config a person could not have meant: the row is user input.
@@ -45,9 +66,8 @@ export function feedUrl(config: Json, terms: readonly string[], googleNewsOn: bo
   if (c.google_news === true) return googleNewsOn ? googleNewsUrl(terms) : null;
   const url = typeof c.url === 'string' ? httpUrl(c.url) : null;
   if (!url) throw new Error('rss: config needs an http(s) url');
-  // shortcut: checks the written host only; a public name that resolves to a private address
-  // passes. Resolve and check the address when feed URLs come from people (REQ-013, Phase 3).
-  if (isPrivateHost(new URL(url).hostname)) throw new Error('rss: feed url points at a private address');
+  // The resolved address is checked when the feed is fetched (publicOnly); this catches a written one early.
+  if (isPrivateHost(new URL(url).hostname)) throw new Error(PRIVATE);
   return url;
 }
 
@@ -77,7 +97,7 @@ function atomLink(block: string): string | null {
 
 const text = (s: string | null) => (s === null ? null : htmlToText(s) || null);
 
-export function createRssAdapter(opts: RssOptions = {}): SourceAdapter {
+export function createRssAdapter(opts: RssOptions): SourceAdapter {
   return {
     source: 'rss',
 
@@ -89,9 +109,22 @@ export function createRssAdapter(opts: RssOptions = {}): SourceAdapter {
       const headers: Record<string, string> = {'user-agent': USER_AGENT};
       if (feed.etag) headers['if-none-match'] = feed.etag;
       if (feed.lastModified) headers['if-modified-since'] = feed.lastModified;
-      const res = await http(feed.url, {
-        timeoutMs: opts.timeoutMs ?? 15_000, retries: RETRIES, baseDelayMs: opts.baseDelayMs, headers, signal,
-      });
+      // Redirects are followed by hand, so the guard sees every hop.
+      let url = feed.url;
+      let res: Response;
+      for (let hop = 0; ; hop++) {
+        await opts.guard(new URL(url));
+        res = await http(url, {
+          timeoutMs: opts.timeoutMs ?? 15_000, retries: RETRIES, baseDelayMs: opts.baseDelayMs, headers, signal, redirect: 'manual',
+        });
+        const location = res.status >= 300 && res.status < 400 && res.status !== 304 ? res.headers.get('location') : null;
+        if (!location) break;
+        await res.body?.cancel();
+        const next = httpUrl(location, url);
+        if (!next) throw new Error(`rss: ${feed.url} redirects to something that is not a web address`);
+        if (hop >= MAX_REDIRECTS) throw new Error(`rss: ${feed.url} redirects more than ${MAX_REDIRECTS} times`);
+        url = next;
+      }
       if (res.status === 304) {
         await res.body?.cancel();
         return {payloads: []};

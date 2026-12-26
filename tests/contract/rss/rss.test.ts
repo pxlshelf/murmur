@@ -4,14 +4,15 @@ import {readFileSync} from 'node:fs';
 import {createServer, type IncomingMessage, type ServerResponse, type Server} from 'node:http';
 import type {AddressInfo} from 'node:net';
 import {afterEach, describe, expect, it} from 'vitest';
-import {createRssAdapter, feedUrl, googleNewsUrl} from '../../../core/adapters/rss/adapter';
+import {createRssAdapter, feedUrl, googleNewsUrl, publicOnly} from '../../../core/adapters/rss/adapter';
 import type {RateBudget, RawPayload} from '../../../core/adapters/types';
 
 const fixture = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url), 'utf8');
 const never = new AbortController().signal;
 const budget = (n: number): RateBudget => ({take: () => n-- > 0});
 const SINCE = new Date(0);
-const rss = createRssAdapter({timeoutMs: 300, baseDelayMs: 1});
+// The fixture servers are on 127.0.0.1, so these tests let every address through; publicOnly is tested below.
+const rss = createRssAdapter({guard: async () => {}, timeoutMs: 300, baseDelayMs: 1});
 const raw = (payload: string, requestKey = 'https://example.com/feed.xml'): RawPayload =>
   ({source: 'rss', requestKey, fetchedAt: '2026-12-19T10:00:00.000Z', payload});
 
@@ -153,5 +154,41 @@ describe('feedUrl (topic_sources config is user input)', () => {
     for (const host of ['localhost', '127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.1.1', '169.254.169.254', '[::1]', 'db.internal']) {
       expect(() => feedUrl({url: `http://${host}/feed`}, [], true)).toThrow('private address');
     }
+  });
+});
+
+describe('publicOnly and redirects (feed URLs come from people, REQ-013)', () => {
+  const resolving = (addresses: string[]) => publicOnly(async () => addresses);
+
+  it('refuses a name that resolves to a private address, or to nothing', async () => {
+    for (const a of ['127.0.0.1', '10.0.0.5', '169.254.169.254', '::1', 'fd00::1']) {
+      await expect(resolving(['93.184.216.34', a])(new URL('https://feeds.example.com/x'))).rejects.toThrow('private address');
+    }
+    await expect(resolving([])(new URL('https://feeds.example.com/x'))).rejects.toThrow('has no address');
+    await expect(resolving(['93.184.216.34'])(new URL('http://192.168.1.1/feed'))).rejects.toThrow('private address');
+  });
+
+  it('lets a public name through without asking twice for an address literal', async () => {
+    await expect(resolving(['93.184.216.34', '2606:2800:220:1::'])(new URL('https://feeds.example.com/x'))).resolves.toBeUndefined();
+    let asked = false;
+    await publicOnly(async () => { asked = true; return []; })(new URL('http://93.184.216.34/feed'));
+    expect(asked).toBe(false);
+  });
+
+  it('follows a redirect, checking every hop, and keeps the URL it was given as the request key', async () => {
+    const {url} = await serve((res, req) => (req.url === '/feed.xml' ? res.writeHead(301, {location: '/moved.xml'}).end() : xml(res, fixture('rss2.xml'))));
+    const seen: string[] = [];
+    const guarded = createRssAdapter({guard: async (u) => { seen.push(u.pathname); }, timeoutMs: 300, baseDelayMs: 1});
+    const r = await guarded.search({terms: [], feed: {url}}, SINCE, budget(5), never);
+    expect(seen).toEqual(['/feed.xml', '/moved.xml']);
+    expect(r.payloads[0].requestKey).toBe(url);
+  });
+
+  it('stops when a hop is refused, and after 3 redirects', async () => {
+    const {url} = await serve((res) => res.writeHead(302, {location: 'http://10.0.0.1/feed'}).end());
+    const refusing = createRssAdapter({guard: async (u) => { if (u.hostname === '10.0.0.1') throw new Error('rss: feed url points at a private address'); }, timeoutMs: 300, baseDelayMs: 1});
+    await expect(refusing.search({terms: [], feed: {url}}, SINCE, budget(5), never)).rejects.toThrow('private address');
+    const loop = await serve((res) => res.writeHead(302, {location: '/feed.xml'}).end());
+    await expect(rss.search({terms: [], feed: {url: loop.url}}, SINCE, budget(5), never)).rejects.toThrow('more than 3 times');
   });
 });

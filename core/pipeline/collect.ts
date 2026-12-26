@@ -5,7 +5,7 @@
 // backs off and becomes a dead letter after MAX_ATTEMPTS.collect tries (TST-191, TST-192).
 import type {Json} from '../database.types.ts';
 import {createHnAdapter} from '../adapters/hn/adapter.ts';
-import {createRssAdapter, feedUrl} from '../adapters/rss/adapter.ts';
+import {createRssAdapter, feedUrl, publicOnly, type Resolve} from '../adapters/rss/adapter.ts';
 import type {Feed, FetchResult, RateBudget, RawPayload, SourceAdapter} from '../adapters/types.ts';
 import {createFlags, restFlagLoader} from '../flags.ts';
 import {redact, type Logger} from '../log.ts';
@@ -197,9 +197,9 @@ export function restCollectStore(supabaseUrl: string, secretKey: string): Collec
 }
 
 /** The whole job as the Edge Function runs it, with the real store, adapters and flags. */
-export function collectJob(supabaseUrl: string, secretKey: string): Promise<RunCounts> {
+export function collectJob(supabaseUrl: string, secretKey: string, resolve: Resolve): Promise<RunCounts> {
   const flag = createFlags(restFlagLoader(supabaseUrl, secretKey));
-  const adapters = {hn: createHnAdapter(), rss: createRssAdapter()};
+  const adapters = {hn: createHnAdapter(), rss: createRssAdapter({guard: publicOnly(resolve)})};
   return runJob('collect', ({runId, log}) => collect({
     store: restCollectStore(supabaseUrl, secretKey), adapters, runId, log,
     googleNewsOn: async (ws) => (await flag('source.google_news_rss', ws))?.enabled === true,
