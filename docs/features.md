@@ -76,8 +76,12 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
   again for new keywords.
 - **Built so far (T-029):** `/topics` (account menu → Topics): list, create, delete (soft, with a
   confirm). Every Topic collects from Hacker News. Keywords, excludes and competitors are typed
-  with commas between them. Not built: edit, guided setup, choosing sources, RSS feeds (those need
-  the resolved-address check in `core/adapters/rss`).
+  with commas between them.
+- **Built (T-038, REQ-013):** the Topic form has "Collect from Hacker News" and "RSS feeds" (up to 10
+  URLs, commas between them). Each new feed is fetched once before saving; a feed that fails says
+  why (not a feed, no such site, a private address, the site's answer). A Topic needs at least one
+  source. A feed taken off is switched off, not deleted. The table shows each Topic's sources. Not
+  built: guided setup (REQ-012), a Google News choice in the form.
 
 ## FEAT-004 Listening engine
 

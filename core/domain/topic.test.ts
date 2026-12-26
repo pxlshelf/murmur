@@ -2,7 +2,7 @@
 import {describe, expect, it} from 'vitest';
 import {parseTopic, splitTerms} from './topic';
 
-const ok = {kind: 'brand', name: 'Supabase', keywords: 'supabase', excludes: '', competitors: ''};
+const ok = {kind: 'brand', name: 'Supabase', keywords: 'supabase', excludes: '', competitors: '', hn: true, feeds: ''};
 const errors = (input: Partial<typeof ok>) => {
   const r = parseTopic({...ok, ...input});
   return 'errors' in r ? r.errors : {};
@@ -14,7 +14,7 @@ describe('Topic validation (TST-198)', () => {
   });
 
   it('accepts a valid Topic', () => {
-    expect(parseTopic({...ok, competitors: 'Neon, Firebase'})).toEqual({topic: {kind: 'brand', name: 'Supabase', keywords: ['supabase'], excludes: [], competitors: ['Neon', 'Firebase']}});
+    expect(parseTopic({...ok, competitors: 'Neon, Firebase'})).toEqual({topic: {kind: 'brand', name: 'Supabase', keywords: ['supabase'], excludes: [], competitors: ['Neon', 'Firebase']}, sources: {hn: true, feeds: []}});
   });
 
   it('checks the name, kind and term limits', () => {
@@ -31,5 +31,17 @@ describe('Topic validation (TST-198)', () => {
 
   it('refuses a keyword that is also an exclude word', () => {
     expect(errors({keywords: 'Supabase, postgres', excludes: 'SUPABASE'}).keywords).toContain('also an exclude word');
+  });
+
+  it('takes feed URLs with commas or spaces between them, repeats dropped (REQ-013)', () => {
+    const r = parseTopic({...ok, hn: false, feeds: ' https://Supabase.com/rss.xml,\nhttps://supabase.com/rss.xml  http://example.com/feed '});
+    expect('sources' in r && r.sources).toEqual({hn: false, feeds: ['https://supabase.com/rss.xml', 'http://example.com/feed']});
+  });
+
+  it('refuses a feed that is not http(s), more than 10 feeds, and a Topic with no source', () => {
+    expect(errors({feeds: 'supabase.com/rss'}).feeds).toContain('isn\'t a web address');
+    expect(errors({feeds: 'javascript:alert(1)'}).feeds).toContain('isn\'t a web address');
+    expect(errors({feeds: Array.from({length: 11}, (_, i) => `https://e.com/${i}`).join(' ')}).feeds).toBe('Use at most 10 feeds');
+    expect(errors({hn: false}).feeds).toContain('collects nothing');
   });
 });

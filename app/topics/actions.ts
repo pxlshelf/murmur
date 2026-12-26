@@ -1,7 +1,8 @@
 'use server';
 import {refresh} from 'next/cache';
-import {parseTopic, type TopicErrors, type TopicInput} from '@/core/domain/topic';
+import {parseTopic, rssFeed, type Sources, type TopicErrors, type TopicInput} from '@/core/domain/topic';
 import {workspaces} from '@/lib/server/auth';
+import {checkFeed} from '@/lib/server/feed-check';
 import {supabaseServer} from '@/lib/server/supabase';
 
 // Each action works on the current workspace only; RLS lets any member manage its Topics (OD-17).
@@ -9,40 +10,77 @@ import {supabaseServer} from '@/lib/server/supabase';
 // `values` refills the form after a refusal: React resets a form once its action returns.
 export type CreateTopicState = {errors?: TopicErrors; error?: string; created?: string; saved?: boolean; values?: TopicInput};
 
-export async function createTopic(_prev: CreateTopicState, form: FormData): Promise<CreateTopicState> {
+function formValues(form: FormData): TopicInput {
   const field = (name: string) => String(form.get(name) ?? '');
-  const values = {kind: field('kind'), name: field('name'), keywords: field('keywords'), excludes: field('excludes'), competitors: field('competitors')};
+  return {kind: field('kind'), name: field('name'), keywords: field('keywords'), excludes: field('excludes'), competitors: field('competitors'), hn: form.get('hn') === 'on', feeds: field('feeds')};
+}
+
+/** Each feed fetched once, in parallel; the first that fails says why (REQ-013). */
+async function feedError(urls: string[]): Promise<string | undefined> {
+  return (await Promise.all(urls.map(checkFeed))).find(e => e !== null) ?? undefined;
+}
+
+/** New source rows for a Topic: Hacker News (on or off) and one per feed. */
+function sourceRows(workspaceId: string, topicId: string, sources: Sources) {
+  return [
+    {workspace_id: workspaceId, topic_id: topicId, source: 'hn', config: {}, enabled: sources.hn},
+    ...sources.feeds.map(url => ({workspace_id: workspaceId, topic_id: topicId, source: 'rss', config: {url}, enabled: true})),
+  ];
+}
+
+export async function createTopic(_prev: CreateTopicState, form: FormData): Promise<CreateTopicState> {
+  const values = formValues(form);
   const parsed = parseTopic(values);
   if ('errors' in parsed) return {errors: parsed.errors, values};
+  const bad = await feedError(parsed.sources.feeds);
+  if (bad) return {errors: {feeds: bad}, values};
   const {current} = await workspaces();
   const supabase = await supabaseServer();
   const {data: topic, error} = await supabase.from('topics').insert({workspace_id: current.id, ...parsed.topic}).select('id').single();
   if (error?.code === '23505') return {errors: {name: `There is already a Topic called ${parsed.topic.name}`}, values}; // topics_workspace_name
   if (error) return {error: `Could not save the Topic: ${error.message}`, values};
-  // shortcut: Hacker News only; RSS feeds need the resolved-address check first (core/adapters/rss), Google News needs the flag readable here.
-  const {error: sourceError} = await supabase.from('topic_sources').insert({workspace_id: current.id, topic_id: topic.id, source: 'hn'});
+  // shortcut: no Google News choice here yet; it needs the flag readable in the app.
+  const {error: sourceError} = await supabase.from('topic_sources').insert(sourceRows(current.id, topic.id, parsed.sources));
   if (sourceError) {
     // Never leave a Topic that collects nothing: take it back out, then say so.
     await supabase.from('topics').delete().eq('id', topic.id);
-    return {error: `Could not add Hacker News to the Topic: ${sourceError.message}`, values};
+    return {error: `Could not add the Topic's sources: ${sourceError.message}`, values};
   }
   refresh();
   return {created: parsed.topic.name};
 }
 
-/** New terms apply from the next collect; a trigger sends the Topic's matches back to be checked (T-036). */
+/** New terms and sources apply from the next collect; a trigger sends the Topic's matches back to be checked (T-036). */
 export async function updateTopic(id: string, _prev: CreateTopicState, form: FormData): Promise<CreateTopicState> {
-  const field = (name: string) => String(form.get(name) ?? '');
-  const values = {kind: field('kind'), name: field('name'), keywords: field('keywords'), excludes: field('excludes'), competitors: field('competitors')};
+  const values = formValues(form);
   const parsed = parseTopic(values);
   if ('errors' in parsed) return {errors: parsed.errors, values};
   const {current} = await workspaces();
   const supabase = await supabaseServer();
+  const known = await supabase.from('topic_sources').select('id, source, config').eq('topic_id', id).eq('workspace_id', current.id);
+  if (known.error) return {error: `Could not load the Topic's sources: ${known.error.message}`, values};
+  // Each row as hn or its feed URL; Google News rows are left as they are, since the form doesn't offer them yet.
+  const rows = known.data.map(r => ({id: r.id, key: r.source === 'hn' ? 'hn' : r.source === 'rss' ? rssFeed(r.config) : null}))
+    .filter((r): r is {id: string; key: string} => r.key !== null && r.key !== 'google_news');
+  const keys = new Set(rows.map(r => r.key));
+  const bad = await feedError(parsed.sources.feeds.filter(url => !keys.has(url)));
+  if (bad) return {errors: {feeds: bad}, values};
   const {data, error} = await supabase.from('topics').update(parsed.topic)
     .eq('id', id).eq('workspace_id', current.id).is('deleted_at', null).select('id');
   if (error?.code === '23505') return {errors: {name: `There is already a Topic called ${parsed.topic.name}`}, values}; // topics_workspace_name
   if (error) return {error: `Could not save the Topic: ${error.message}`, values};
   if (!data.length) return {error: 'That Topic is gone: it was deleted', values};
+  // Members may change only config and enabled on a source row (grant), so: add the new rows, then switch the rest on or off.
+  // A feed taken off is switched off, not deleted, so its cursor stays. Saving again finishes a save that stopped half way.
+  const wanted = (key: string) => (key === 'hn' ? parsed.sources.hn : parsed.sources.feeds.includes(key));
+  const added = sourceRows(current.id, id, parsed.sources).filter(r => !keys.has(r.source === 'hn' ? 'hn' : rssFeed(r.config) ?? ''));
+  const steps = await Promise.all([
+    added.length ? supabase.from('topic_sources').insert(added) : null,
+    supabase.from('topic_sources').update({enabled: true}).in('id', rows.filter(r => wanted(r.key)).map(r => r.id)),
+    supabase.from('topic_sources').update({enabled: false}).in('id', rows.filter(r => !wanted(r.key)).map(r => r.id)),
+  ]);
+  const sourceError = steps.find(r => r?.error)?.error;
+  if (sourceError) return {error: `Saved the terms, but not the sources: ${sourceError.message}. Save again to finish`, values};
   refresh();
   return {saved: true, values};
 }

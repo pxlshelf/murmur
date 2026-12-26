@@ -2,4 +2,8 @@
 import {collectJob} from '../../../core/pipeline/collect.ts';
 import {serveJob} from '../_shared/job.ts';
 
-serveJob('collect', collectJob);
+// A and AAAA both asked; a missing record type is no answer, not an error.
+const resolve = async (host: string) => (await Promise.allSettled([Deno.resolveDns(host, 'A'), Deno.resolveDns(host, 'AAAA')]))
+  .flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+
+serveJob('collect', (url, key) => collectJob(url, key, resolve));

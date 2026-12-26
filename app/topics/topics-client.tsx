@@ -2,6 +2,7 @@
 import {useActionState, useState} from 'react';
 import {topicKindLabel} from '@/components/murmur/meaning';
 import {Button} from '@/components/quartz/ui/button';
+import {Checkbox} from '@/components/quartz/ui/checkbox';
 import {Dialog, DialogAction, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/quartz/ui/dialog';
 import {Field, FieldDescription, FieldError, FieldLabel, Form, FormActions, FormStatus} from '@/components/quartz/ui/field';
 import {Input} from '@/components/quartz/ui/input';
@@ -47,14 +48,21 @@ export function TopicForm({edit}: {edit?: {id: string; values: TopicInput}}) {
         <FieldDescription>Posts naming them match too. Optional.</FieldDescription>
         <FieldError />
       </Field>
+      <label className="flex items-center gap-2 type-label"><Checkbox name="hn" defaultChecked={v?.hn ?? true} />Collect from Hacker News</label>
+      <Field name="feeds">
+        <FieldLabel>RSS feeds</FieldLabel>
+        <Input name="feeds" defaultValue={v?.feeds} placeholder="https://supabase.com/rss.xml" autoComplete="off" />
+        <FieldDescription>Feed addresses, separated by commas. Each new one is fetched once to check it works. Optional.</FieldDescription>
+        <FieldError />
+      </Field>
       <FormActions>
         {edit
           ? <Button type="submit" pending={pending} pendingLabel="Saving">Save changes</Button>
           : <Button type="submit" pending={pending} pendingLabel="Creating">Create Topic</Button>}
       </FormActions>
       {state.error && <FormStatus status="fail">{state.error}</FormStatus>}
-      {state.saved && <FormStatus>Saved. New posts use the new terms; its matched posts are checked again within 5 minutes.</FormStatus>}
-      {state.created && <FormStatus>Created {state.created}. Its first posts arrive within 20 minutes.</FormStatus>}
+      {state.saved && <FormStatus>Saved. New posts use the new terms and sources; its matched posts are checked again within 5 minutes.</FormStatus>}
+      {state.created && <FormStatus>Created {state.created}. Its first posts arrive within the hour.</FormStatus>}
     </Form>
   );
 }

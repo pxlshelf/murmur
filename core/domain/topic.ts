@@ -1,17 +1,30 @@
 // What a valid Topic is (REQ-010), defined once. The form and anything else that saves a Topic
 // call parseTopic. Terms compare the way the gate matches them (case and accents ignored).
+import {httpUrl} from '../adapters/shared.ts';
+import type {Json} from '../database.types.ts';
 import {fold} from './gate.ts';
 
 export const topicKinds = ['brand', 'niche', 'client_hunting'] as const;
 export type TopicKind = (typeof topicKinds)[number];
 
-export type TopicInput = {kind: string; name: string; keywords: string; excludes: string; competitors: string};
+/** The form as typed. hn: collect from Hacker News; feeds: RSS feed URLs, commas or spaces between them (REQ-013). */
+export type TopicInput = {kind: string; name: string; keywords: string; excludes: string; competitors: string; hn: boolean; feeds: string};
 export type Topic = {kind: TopicKind; name: string; keywords: string[]; excludes: string[]; competitors: string[]};
+export type Sources = {hn: boolean; feeds: string[]};
+
+/** What an rss topic_sources row reads: {url} gives the URL, {google_news: true} gives 'google_news', anything else null. */
+export function rssFeed(config: Json): string | null {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) return null;
+  if (config.google_news === true) return 'google_news';
+  return typeof config.url === 'string' ? config.url : null;
+}
 export type TopicErrors = Partial<Record<keyof TopicInput, string>>;
 
 const LIMITS = {keywords: [1, 20], excludes: [0, 50], competitors: [0, 20]} as const;
 const TERM_MAX = 100;
 const NAME_MAX = 80;
+// shortcut: 10 feeds per Topic keeps a collect run inside its RSS budget (100 fetches); raise with the budget.
+const FEEDS_MAX = 10;
 
 /** Terms typed with commas or new lines between them; blanks dropped, repeats (by the gate's rule) dropped. */
 export function splitTerms(text: string): string[] {
@@ -24,7 +37,7 @@ export function splitTerms(text: string): string[] {
   });
 }
 
-export function parseTopic(input: TopicInput): {topic: Topic} | {errors: TopicErrors} {
+export function parseTopic(input: TopicInput): {topic: Topic; sources: Sources} | {errors: TopicErrors} {
   const errors: TopicErrors = {};
   const name = input.name.trim();
   if (!name) errors.name = 'Give the Topic a name';
@@ -43,6 +56,13 @@ export function parseTopic(input: TopicInput): {topic: Topic} | {errors: TopicEr
   const clash = terms.keywords.find((k) => excluded.has(fold(k)));
   if (clash && !errors.keywords) errors.keywords = `"${clash}" is also an exclude word, so it could never match`;
 
+  const typed = input.feeds.split(/[\s,]+/).filter(Boolean);
+  const bad = typed.find((t) => !httpUrl(t));
+  const feeds = [...new Set(typed.map((t) => httpUrl(t) ?? ''))];
+  if (bad) errors.feeds = `"${bad.slice(0, 40)}" isn't a web address: start it with https://`;
+  else if (feeds.length > FEEDS_MAX) errors.feeds = `Use at most ${FEEDS_MAX} feeds`;
+  else if (!input.hn && !feeds.length) errors.feeds = 'Choose Hacker News or add a feed, or the Topic collects nothing';
+
   if (Object.keys(errors).length) return {errors};
-  return {topic: {kind: input.kind as TopicKind, name, ...terms}};
+  return {topic: {kind: input.kind as TopicKind, name, ...terms}, sources: {hn: input.hn, feeds}};
 }
