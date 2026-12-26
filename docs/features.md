@@ -129,6 +129,12 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
 
 ## FEAT-009 Inbox and post detail
 
+- **Built (T-040):** a Topic picker (All Topics or one) and a switch between "Act now and Review"
+  and "FYI", each with its count for the picked Topic; 50 posts a page with page links. The filters
+  are in the address (`?topic=…&view=fyi&page=2`), so a view can be bookmarked; an unknown Topic
+  goes back to the plain inbox. FYI moved from a list below the inbox to behind its switch (it is
+  still counted, REQ-040). Not built yet: search, source, intent and date filters (REQ-041), the
+  docked detail sheet.
 - **Built so far (T-035):** Useful and Not useful buttons on the post page; your current vote shows
   pressed and the latest one wins. No confirmation note yet: weight learning (Phase 4) is what
   would make "posts like this will rank higher" true.

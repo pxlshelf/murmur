@@ -1,68 +1,109 @@
 import Link from 'next/link';
+import {redirect} from 'next/navigation';
 import {Suspense} from 'react';
 import {AppShell} from '@/components/murmur/app-shell';
 import {bucketLabel} from '@/components/murmur/meaning';
 import {PageHeader, PageHeaderContent, PageHeaderDescription, PageHeaderRow, PageHeaderTitle} from '@/components/quartz/ui/page-header';
 import {Empty, EmptyDescription, EmptyHeader, EmptyTitle} from '@/components/quartz/ui/empty-state';
+import {PaginationNav} from '@/components/quartz/ui/pagination';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/quartz/ui/table';
+import {inboxHref, inboxViews, PAGE_SIZE, parseInbox, type InboxQuery} from '@/core/domain/inbox';
 import type {Bucket} from '@/core/domain/score';
 import {sourceLabel} from '@/core/domain/source-health';
 import {workspaces} from '@/lib/server/auth';
 import {supabaseServer} from '@/lib/server/supabase';
+import {InboxFilters} from './inbox-filters';
 
-// shortcut: top 100 (FYI 50) only, no paging or filters; add them with the full inbox (FEAT-009).
-const LIMIT = 100;
-const FYI_LIMIT = 50;
 const when = new Intl.DateTimeFormat('en-GB', {dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'});
 
-export default function InboxPage() {
+export default function InboxPage({searchParams}: PageProps<'/'>) {
   return (
     <AppShell crumbs={[{label: 'Inbox'}]}>
       <PageHeader>
         <PageHeaderRow>
           <PageHeaderContent>
             <PageHeaderTitle>Inbox</PageHeaderTitle>
-            <PageHeaderDescription>Act now first, then Review, by score. Scores use rules only for now and are updated hourly in a post&rsquo;s first day.</PageHeaderDescription>
+            <PageHeaderDescription>Act now first, then Review, by score. FYI holds matches that scored under 50. Scores use rules only for now and are updated hourly in a post&rsquo;s first day.</PageHeaderDescription>
           </PageHeaderContent>
         </PageHeaderRow>
       </PageHeader>
       <Suspense>
-        <Posts buckets={['act_now', 'review']} limit={LIMIT} title="Posts" />
+        <Posts searchParams={searchParams} />
       </Suspense>
-      {/* Founder (2026-12-25): show FYI below the inbox while scores are rules only. */}
-      <section className="flex flex-col gap-4">
-        <h2 className="type-heading">FYI</h2>
-        <p className="type-body-sm text-text-2">Matched but scored under 50. A post moves up if its score rises.</p>
-        <Suspense>
-          <Posts buckets={['fyi']} limit={FYI_LIMIT} title="FYI posts" />
-        </Suspense>
-      </section>
     </AppShell>
   );
 }
 
-async function Posts({buckets, limit, title}: {buckets: Bucket[]; limit: number; title: string}) {
+async function Posts({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
   const {current} = await workspaces();
   const supabase = await supabaseServer();
-  const {data: rows, error} = await supabase.from('topic_posts')
+  const topicList = await supabase.from('topics').select('id, name').eq('workspace_id', current.id).is('deleted_at', null).order('name');
+  if (topicList.error) throw new Error(`Could not load the Topics: ${topicList.error.message}`);
+  const query = parseInbox(await searchParams, topicList.data.map(t => t.id));
+  if (!query) redirect('/'); // a Topic that was deleted, or isn't in this workspace
+
+  // Counts for the switch, with the same Topic filter, so each number matches the rows behind it.
+  const count = async (buckets: readonly Bucket[]) => {
+    let q = supabase.from('topic_posts').select('id, topics!inner(id)', {count: 'exact', head: true})
+      .eq('workspace_id', current.id).is('topics.deleted_at', null).in('bucket', buckets);
+    if (query.topic) q = q.eq('topic_id', query.topic);
+    const {count: n, error} = await q;
+    if (error) throw new Error(`Could not count the inbox: ${error.message}`);
+    return n ?? 0;
+  };
+  const from = (query.page - 1) * PAGE_SIZE;
+  let rowsQuery = supabase.from('topic_posts')
     .select('id, published_at, score_total, bucket, topics!inner(name), posts!inner(source, title, body)')
-    .eq('workspace_id', current.id).is('topics.deleted_at', null).in('bucket', buckets)
+    .eq('workspace_id', current.id).is('topics.deleted_at', null).in('bucket', inboxViews[query.view]);
+  if (query.topic) rowsQuery = rowsQuery.eq('topic_id', query.topic);
+  const [inbox, fyi, {data: rows, error}] = await Promise.all([
+    count(inboxViews.inbox),
+    count(inboxViews.fyi),
     // Act now is 75 and up, Review 50 to 74, so score order is bucket order.
-    .order('score_total', {ascending: false}).order('published_at', {ascending: false, nullsFirst: false}).limit(limit);
+    rowsQuery.order('score_total', {ascending: false}).order('published_at', {ascending: false, nullsFirst: false}).order('id').range(from, from + PAGE_SIZE - 1),
+  ]);
   if (error) throw new Error(`Could not load the inbox: ${error.message}`);
-  if (!rows.length && buckets.includes('fyi')) return <p className="type-body-sm text-text-2">None.</p>;
-  if (!rows.length) {
-    return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>Nothing to act on or review yet</EmptyTitle>
-          <EmptyDescription>New matches are scored within 5 minutes. No Topic yet? Create one under Topics in the account menu.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
+  const total = query.view === 'fyi' ? fyi : inbox;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
   return (
-    <Table title={title} count={rows.length}>
+    <>
+      <InboxFilters query={query} topics={topicList.data} counts={{inbox, fyi}} />
+      {rows.length ? <PostTable rows={rows} title={query.view === 'fyi' ? 'FYI posts' : 'Posts'} total={total} /> : <NoPosts query={query} hasTopics={topicList.data.length > 0} />}
+      {pages > 1 && <PaginationNav page={query.page} pages={pages} hrefPattern={pageHref(query)} />}
+    </>
+  );
+}
+
+/** Page links keep the Topic and view; PaginationNav fills in {page}. */
+function pageHref(query: InboxQuery): string {
+  const base = inboxHref({...query, page: 1});
+  return `${base}${base.includes('?') ? '&' : '?'}page={page}`;
+}
+
+function NoPosts({query, hasTopics}: {query: InboxQuery; hasTopics: boolean}) {
+  const [title, description] = !hasTopics
+    ? ['No Topics yet', 'Create one under Topics in the account menu. New matches are scored within 5 minutes.']
+    : query.page > 1
+      ? ['No posts on this page', 'There are fewer pages now: go back to page 1.']
+      : query.view === 'fyi'
+        ? ['Nothing in FYI', 'Matches that score under 50 show up here.']
+        : ['Nothing to act on or review yet', 'New matches are scored within 5 minutes.'];
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
+type Row = {id: string; published_at: string | null; score_total: number | null; bucket: string | null; topics: {name: string}; posts: {source: string; title: string | null; body: string | null}};
+
+function PostTable({rows, title, total}: {rows: Row[]; title: string; total: number}) {
+  return (
+    <Table title={title} count={total}>
       <TableHeader>
         <TableRow>
           <TableHead>Score</TableHead>
