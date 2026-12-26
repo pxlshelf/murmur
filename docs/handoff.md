@@ -324,8 +324,8 @@ Deploy database #24 applied it on murmur-dev (2026-12-25).
 changed) sends the Topic's matches back to `matched`; `process` re-runs the gate while scoring
 and calls `unmatch_topic_posts` for those that no longer fit (stage `unmatched`, out of the inbox,
 post page 404). Editing back brings them back. Old posts aren't searched for new keywords. Tests:
-pgTAP `topic_edit.test.sql` (6), `score.test.ts` updated. **Founder:** run Deploy database after
-the merge (migration and the changed `process` function).
+pgTAP `topic_edit.test.sql` (6), `score.test.ts` updated. Deploy database #26 applied it on murmur-dev
+(2026-12-25).
 
 **Next: the Phase 2 exit gate.** Phase 2's tasks are all done (T-028 paused). The gate needs 7
 days on murmur-dev with the canary fresh, then the evidence, then the Phase 3 task list.
@@ -448,3 +448,4 @@ No blockers. These need checking before the task named:
 | 2026-12-25 | T-034 | Deploy #22 (re-scoring live on dev). Post detail page with a plain reason and points per signal; inbox rows link to it | Phase 2 exit gate |
 | 2026-12-25 | T-035 | `feedback` table and `set_feedback()`; Useful / Not useful on the post page; RLS suite +9, pgTAP feedback (7) | Phase 2 exit gate |
 | 2026-12-25 | T-036 | Deploy #24 (feedback live). Edit a Topic; trigger requeues its matches; score step unmatches those that no longer fit | Phase 2 exit gate |
+| 2026-12-26 | T-037 | Deploy #26 (Topic edit live). Cleanup: 390 px check of inbox, post and Topics pages; a body-only post now shows its whole body and long words wrap; `io()` in `supabaseServer` ends the dev `Date.now()` warning | Phase 2 exit gate |

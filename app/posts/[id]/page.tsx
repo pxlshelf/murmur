@@ -49,7 +49,7 @@ async function Post({params}: {params: Promise<{id: string}>}) {
       <PageHeader>
         <PageHeaderRow>
           <PageHeaderContent>
-            <PageHeaderTitle className="line-clamp-3">{title}</PageHeaderTitle>
+            <PageHeaderTitle className="line-clamp-3 wrap-anywhere">{title}</PageHeaderTitle>
             <PageHeaderDescription>
               {href ? <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-text-1 decoration-1 underline-offset-4 hover:underline">Open on {source}</a> : `From ${source}`}
             </PageHeaderDescription>
@@ -63,10 +63,11 @@ async function Post({params}: {params: Promise<{id: string}>}) {
         <DataListItem><DataListLabel>Published (UTC)</DataListLabel><DataListValue numeric>{r.published_at ? when.format(new Date(r.published_at)) : 'Unknown'}</DataListValue></DataListItem>
       </DataList>
       <Feedback topicPostId={r.id} current={(mine?.value ?? null) as Vote | null} />
-      {r.posts.title && r.posts.body && (
+      {/* A body-only post's heading is its first 120 characters, so show the whole body unless the heading already is it. */}
+      {r.posts.body && title !== r.posts.body && (
         <section className="flex flex-col gap-2">
           <h2 className="type-heading">Post</h2>
-          <p className="max-w-(--measure) whitespace-pre-wrap type-body">{r.posts.body}</p>
+          <p className="max-w-(--measure) whitespace-pre-wrap wrap-anywhere type-body">{r.posts.body}</p>
         </section>
       )}
       {r.scores && <Why stored={r.scores} total={r.score_total} source={source} />}
