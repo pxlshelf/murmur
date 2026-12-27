@@ -60,7 +60,12 @@ export function toResultRow(r: BatchResult): ResultRow {
   };
 }
 
-export async function label(store: LabelStore, batches: Batches, runId: string, log: Logger): Promise<RunCounts> {
+/** `batches` is null without an API key: the run is still recorded (the watchdog expects one), and labels nothing. */
+export async function label(store: LabelStore, batches: Batches | null, runId: string, log: Logger): Promise<RunCounts> {
+  if (!batches) {
+    log('info', 'no ANTHROPIC_API_KEY: nothing labelled, posts stay scored by rules only');
+    return none;
+  }
   if (!(await store.tryLock(runId))) {
     log('info', 'another label run holds the lock');
     return none;
@@ -100,7 +105,7 @@ export async function label(store: LabelStore, batches: Batches, runId: string, 
   }
 }
 
-export function labelJob(supabaseUrl: string, secretKey: string, batches: Batches): Promise<RunCounts> {
+export function labelJob(supabaseUrl: string, secretKey: string, batches: Batches | null): Promise<RunCounts> {
   const rest = restClient(supabaseUrl, secretKey);
   const rpc = async (fn: string, body: object) => (await rest(`rpc/${fn}`, {method: 'POST', body})).json();
   const store: LabelStore = {
