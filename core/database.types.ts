@@ -402,6 +402,11 @@ isOneToOne: false
 "dedupe_posts":
 { Args: { "p_limit": number }; Returns: number
                            },
+"feed_counts":
+{ Args: { "ws": string }; Returns: {
+              "inbox": number,"review": number,"topic_id": string,"url": string
+            }[]
+                           },
 "freshness_p95":
 { Args: { "p_since": string,"p_until"?: string }; Returns: {
               "p95": string,"posts": number,"source": string

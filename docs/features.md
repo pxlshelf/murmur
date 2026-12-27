@@ -88,6 +88,10 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
   count and 5 example titles. Saves nothing. Hacker News is searched per keyword, so a new keyword's
   Hacker News posts can't be previewed. Not built: keyword suggestions, a setup wizard, the
   setup-time measure.
+- **Built (T-043):** the Topics page lists each of the workspace's own RSS feeds with how many posts it
+  put in the inbox in the last 7 days and how many reached Review or Act now, so a noisy feed is easy
+  to spot and drop. A post two feeds share counts for the one that fetched it first. Counts only: no
+  history or charts.
 
 ## FEAT-004 Listening engine
 
