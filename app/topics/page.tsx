@@ -34,9 +34,11 @@ export default function TopicsPage() {
 async function Topics() {
   const {current} = await workspaces();
   const supabase = await supabaseServer();
-  const {data: topics, error} = await supabase.from('topics').select('id, kind, name, keywords, excludes, competitors, topic_sources(source, config, enabled)')
-    .eq('workspace_id', current.id).is('deleted_at', null).order('created_at');
+  const [{data: topics, error}, {data: feeds, error: feedError}] = await Promise.all([supabase.from('topics').select('id, kind, name, keywords, excludes, competitors, topic_sources(source, config, enabled)')
+    .eq('workspace_id', current.id).is('deleted_at', null).order('created_at'),
+    supabase.rpc('feed_counts', {ws: current.id})]);
   if (error) throw new Error(`Could not load the Topics: ${error.message}`);
+  if (feedError) throw new Error(`Could not count the feeds: ${feedError.message}`);
   if (!topics.length) {
     return (
       <Empty>
@@ -47,7 +49,9 @@ async function Topics() {
       </Empty>
     );
   }
+  const names = new Map(topics.map(t => [t.id, t.name]));
   return (
+    <>
     <Table title="Topics" count={topics.length}>
       <TableHeader>
         <TableRow>
@@ -82,5 +86,28 @@ async function Topics() {
         })}
       </TableBody>
     </Table>
+    {feeds.length > 0 && (
+      <Table title="Feeds, last 7 days" count={feeds.length}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Feed</TableHead>
+            <TableHead>Topic</TableHead>
+            <TableHead className="text-end">In the inbox</TableHead>
+            <TableHead className="text-end">Review or Act now</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {feeds.toSorted((a, b) => b.inbox - a.inbox).map(f => (
+            <TableRow key={`${f.topic_id} ${f.url}`}>
+              <TableCell className="wrap-anywhere">{f.url}</TableCell>
+              <TableCell>{names.get(f.topic_id)}</TableCell>
+              <TableCell className="data text-end">{f.inbox}</TableCell>
+              <TableCell className="data text-end">{f.review}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    )}
+    </>
   );
 }
