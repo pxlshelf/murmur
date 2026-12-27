@@ -476,6 +476,7 @@
   "functions": {
     "collect": {"verify_jwt": false},
     "engagement": {"verify_jwt": false},
+    "label": {"verify_jwt": false},
     "process": {"verify_jwt": false},
     "watchdog": {"verify_jwt": false}
   },

@@ -88,7 +88,7 @@ function Why({stored, total, source}: {stored: {signals: unknown; inputs: unknow
     <section className="flex flex-col gap-4">
       <h2 className="type-heading">Why this score</h2>
       <p className="max-w-(--measure) type-body-sm text-text-2">
-        {stored.rules_only ? 'Scored by rules only: AI labels are not on yet. ' : ''}
+        {stored.rules_only ? 'Not explained: scored by rules only, because this post has no AI label yet. ' : ''}
         Signals that are left out don&rsquo;t count against the post: the score is {one(points)} of the {available} points
         that were available, so {total}.
       </p>

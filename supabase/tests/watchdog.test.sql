@@ -13,8 +13,8 @@ insert into public.job_runs (job, correlation_id, started_at, finished_at, statu
   ('process', gen_random_uuid(), '2026-12-21 11:55Z', '2026-12-21 11:55Z', 'failed', 'x'); -- failures don't count
 select is((select array_agg(job order by job) from public.silent_jobs('2026-12-21 12:00Z')), array['process'],
   'process is silent after 15 min without an ok run; collect is not at 40 min');
-select is((select array_agg(job order by job) from public.silent_jobs('2026-12-21 12:06Z')), array['collect', 'process'],
-  'collect is silent after 45 min');
+select is((select array_agg(job order by job) from public.silent_jobs('2026-12-21 12:06Z')), array['collect', 'label', 'process'],
+  'collect is silent after 45 min, and label, which never ran');
 select is((select last_ok from public.silent_jobs('2026-12-21 12:00Z') where job = 'process'), '2026-12-21 11:40Z'::timestamptz,
   'it says when the job last succeeded');
 select is((select count(*)::int from public.silent_jobs('2026-12-22 13:30Z') where job = 'retention' and last_ok is null), 1,

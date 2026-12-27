@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_log": {
+            "ai_labels": {
+                  Row: {
+                    "batch_id": string,"call": string,"confidence": number | null,"cost_usd": number,"created_at": string,"custom_id": string,"done_at": string | null,"id": string,"input_hash": string,"input_tokens": number | null,"model": string,"output": Json | null,"output_tokens": number | null,"prompt_version": string,"status": string,"topic_post_id": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "batch_id": string,"call"?: string,"confidence"?: number | null,"cost_usd": number,"created_at"?: string,"custom_id": string,"done_at"?: string | null,"id"?: string,"input_hash": string,"input_tokens"?: number | null,"model": string,"output"?: Json | null,"output_tokens"?: number | null,"prompt_version": string,"status": string,"topic_post_id": string,"workspace_id": string
+                  }
+                  Update: {
+                    "batch_id"?: string,"call"?: string,"confidence"?: number | null,"cost_usd"?: number,"created_at"?: string,"custom_id"?: string,"done_at"?: string | null,"id"?: string,"input_hash"?: string,"input_tokens"?: number | null,"model"?: string,"output"?: Json | null,"output_tokens"?: number | null,"prompt_version"?: string,"status"?: string,"topic_post_id"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_labels_topic_post_id_fkey"
+      columns: ["topic_post_id"]
+isOneToOne: false
+      referencedRelation: "topic_posts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_log": {
                   Row: {
                     "action": string,"actor_user_id": string | null,"at": string,"details": NonNullable<Json>,"id": string,"target_id": string | null,"target_type": string,"workspace_id": string | null
                   }
@@ -421,6 +441,14 @@ isOneToOne: false
 "is_member":
 { Args: { "min_role"?: string,"ws": string }; Returns: boolean
                            },
+"label_inputs":
+{ Args: { "p_limit": number,"p_now"?: string,"p_prompt_version": string }; Returns: {
+              "body": string,"id": string,"keywords": (string)[],"kind": string,"name": string,"title": string,"topic_id": string,"topic_spent": number,"workspace_id": string,"workspace_spent": number
+            }[]
+                           },
+"open_label_batches":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "ops_problems":
 { Args: { "p_now"?: string }; Returns: {
               "key": string,"message": string
@@ -459,12 +487,18 @@ isOneToOne: false
 "save_gate":
 { Args: { "p_matches": Json,"p_posts": (string)[] }; Returns: number
                            },
+"save_label_requests":
+{ Args: { "p_batch": string,"p_model": string,"p_prompt_version": string,"p_rows": Json }; Returns: number
+                           },
+"save_label_results":
+{ Args: { "p_batch": string,"p_rows": Json }; Returns: number
+                           },
 "save_scores":
 { Args: { "p_scores": Json }; Returns: number
                            },
 "score_inputs":
 { Args: { "p_limit": number,"p_now"?: string }; Returns: {
-              "age_hours": number,"body": string,"competitors": (string)[],"excludes": (string)[],"id": string,"keywords": (string)[],"kind": string,"news": boolean,"reach": number,"replies": number,"source": string,"speed": number,"title": string
+              "age_hours": number,"body": string,"competitors": (string)[],"excludes": (string)[],"id": string,"keywords": (string)[],"kind": string,"label": Json,"news": boolean,"reach": number,"replies": number,"source": string,"speed": number,"title": string
             }[]
                            },
 "set_feedback":

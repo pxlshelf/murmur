@@ -100,8 +100,8 @@ export function explain(input: Omit<ScoreInput, 'post'>, scored: Record<Signal, 
       ? `${Math.round(input.ageHours)} h old${input.replies === null ? '' : `, ${input.replies} replies`}: newer and less answered scores higher`
       : input.speed === null ? 'No engagement change to compare yet'
         : `Gained engagement faster than ${pct(input.speed)} of ${source} posts of a similar age`,
-    intent: label ? 'From the AI label' : scored.intent.value > 0 ? `Has one of ${phrases}` : `Has none of ${phrases}`,
-    sentiment: label ? 'From the AI label' : 'Needs AI labels, which are not on yet',
+    intent: label ? `The AI label says: ${label.intent ? label.intent.replace('_', ' ') : 'no clear intent'}` : scored.intent.value > 0 ? `Has one of ${phrases}` : `Has none of ${phrases}`,
+    sentiment: label ? `The AI label puts the tone at ${label.sentiment.toFixed(1)}, from -1 to 1` : 'Not explained: no AI label yet',
     source: `How much ${source} posts usually matter`,
   };
 }

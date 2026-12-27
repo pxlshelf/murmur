@@ -4,7 +4,7 @@ import {scoreBatch, type ToScore} from './score';
 
 const row: ToScore = {
   id: 'tp1', kind: 'brand', keywords: ['supabase'], excludes: [], competitors: [], source: 'hn', news: false,
-  title: 'Supabase is slow today', body: null, age_hours: 2, replies: 3, reach: null, speed: null,
+  title: 'Supabase is slow today', body: null, age_hours: 2, replies: 3, reach: null, speed: null, label: null,
 };
 
 describe('score step', () => {
@@ -24,6 +24,11 @@ describe('score step', () => {
   it('scores Google News as news and other feeds as blogs', async () => {
     const {scores: [news, blog]} = await scoreBatch([{...row, source: 'rss', news: true}, {...row, source: 'rss'}]);
     expect(news.total).toBeGreaterThan(blog.total);
+  });
+
+  it('scores with the AI label when there is one', async () => {
+    const {scores: [s]} = await scoreBatch([{...row, label: {intent: 'churn_risk', sentiment: -0.8, aboutTopic: true}}]);
+    expect(s).toMatchObject({rules_only: false, total: 95, bucket: 'act_now'}); // (25 + 20 + 8 + 4) of 60
   });
 
   it('unmatches a post the gate no longer lets in (an edited Topic)', async () => {
