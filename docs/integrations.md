@@ -63,16 +63,20 @@ on for everyone; it must go off before the first beta workspace (Phase 4 depende
 YouTube's 30-day storage limit is shorter than Murmur's proposed 90-day post retention. YouTube
 posts get a 30-day retention override ([data-model.md](data-model.md#retention)).
 
-### Bluesky (AT Protocol, Phase 4)
+### Bluesky (AT Protocol, built in T-044)
+
+Checked by calling the API on 2026-12-27; docs.bsky.app still redirects to empty pages.
 
 | Item | Fact | Status |
 |---|---|---|
-| Search endpoint | `app.bsky.feed.searchPosts`. | UNVERIFIED: docs.bsky.app redirected to pages that returned empty or 404 bodies on 2026-12-14. |
-| Auth | The pitch says post search needs a free app password and that some cloud servers get blocked. | PROPOSED, UNVERIFIED |
-| Rate limits, 429 shape | Unknown. | UNVERIFIED |
+| Search endpoint | `https://api.bsky.app/xrpc/app.bsky.feed.searchPosts` with `q`, `sort=latest`, `limit` (100 works), `since`, `until` (ISO times, `until` inclusive). Phrases in double quotes. | CONFIRMED (live calls) |
+| Auth | Search and `app.bsky.feed.getPosts` answer 200 with no account. Any search that sends `cursor` answers 403 without an account, so Murmur pages back in time with `until`. `public.api.bsky.app` answered 403 to every call. | CONFIRMED from a home connection; UNVERIFIED from Supabase's servers |
+| Post fields | `uri` (at://did/app.bsky.feed.post/rkey), `author.did`, `author.handle`, `record.text` (plain text), `record.createdAt`, `record.langs`, `indexedAt`, `likeCount`, `replyCount`, `repostCount`, `quoteCount`. A page may hold slightly fewer posts than `limit` even when more exist. | CONFIRMED |
+| Lookup | `getPosts` takes up to 25 `uris`; a deleted or unknown post is left out of the answer. | CONFIRMED for 2 URIs; the 25 limit is from the lexicon, UNVERIFIED |
+| Rate limits, 429 shape | No rate-limit headers seen. Unknown. | UNVERIFIED: the budget is 300 requests an hour until real runs show more is safe |
 
-Re-verify in the first Phase 4 task before building. If search needs an account, use a dedicated
-Murmur service account, never a user's credentials.
+If Bluesky starts refusing calls without an account, use a dedicated Murmur service account, never
+a user's credentials.
 
 ### Reddit Data API (Phase 4, only if approved)
 

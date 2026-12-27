@@ -400,7 +400,8 @@ No blockers. These need checking before the task named:
 | That `db reset` loads a seed file (none exists yet) | T-007 |
 | Free log retention; what keeps a Free project awake | Phase 2 |
 | HN Algolia rate limit and 429/5xx shapes (no rate-limit headers seen; search and fields CONFIRMED in T-017) | T-019 (watch real runs) |
-| Bluesky search API; Reddit terms; YouTube error shapes | Phase 4 planning |
+| Bluesky rate limits without an account (none published; budget guessed at 300 an hour); whether Supabase's servers are refused (checked only from a home connection) | T-044 (watch real runs) |
+| Reddit terms; YouTube error shapes | Phase 4 planning |
 | GDPR and ICO texts (fetch failed) | Before the Phase 4 beta ([privacy.md](privacy.md)) |
 
 ## Quartz gaps found
@@ -465,4 +466,5 @@ No blockers. These need checking before the task named:
 | 2026-12-26 | T-040 | Inbox filters: Topic picker, Act now and Review / FYI switch with counts, 50 a page; filters in the address | Phase 2 exit gate |
 | 2026-12-26 | T-041 | Match preview in the Topic form (REQ-012 first part). Migration `preview_posts(ws)` (security definer: own feeds' posts and own matches only; pgTAP `match_preview.test.sql`). Founder added 14 feeds on murmur-dev (all fetched clean at 12:00). Needs Deploy database | Phase 2 exit gate |
 | 2026-12-27 | T-042 | Size check on murmur-dev (2026-12-26): 37 MB of 500, growing ~19 MB a day (raw payloads ~11, mostly hourly Mastodon feed copies; posts and scores ~8), full by about 2027-01-20. Retention: raw payloads 7 days (OD-15 changed by the founder), never-matched posts 7 days (4,100 of 6,200 posts had no match). TST-202 extended (13 checks). Needs Deploy database | Phase 2 exit gate |
+| 2026-12-27 | T-044 | Bluesky collector, pulled forward from Phase 4 by the founder (2026-12-27: the inbox had no Act now posts because every source was articles). Public search on `api.bsky.app` with no account; `cursor` is refused (403) without one, so search pages back with `until`. Adapter, TST-100 contract test (7 cases, recorded fixtures), Topic form checkbox. Existing Topics collect from Bluesky only after it is ticked in their edit form. No migration | Phase 3 exit gate |
 | 2026-12-27 | T-043 | Per-feed counts on the Topics page: migration `feed_counts(ws)` (security definer, own feeds only; pgTAP `feed_counts.test.sql`). Needs Deploy database | Phase 2 exit gate |

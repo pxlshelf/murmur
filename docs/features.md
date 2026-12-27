@@ -109,6 +109,10 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
 - **Edge cases:** YouTube quota exhausted (breaker opens until the Pacific-midnight reset);
   YouTube 30-day storage limit (retention override); Bluesky search requiring an account
   (service account only); Reddit approval missing (the source isn't shown at all).
+- **Built (T-044, Bluesky, pulled forward by the founder on 2026-12-27):** "Collect from Bluesky" in
+  the Topic form (on by default for new Topics). Each keyword is searched hourly with Bluesky's public
+  search, no account; posts are matched by the same gate. Not built yet: Bluesky engagement refresh
+  and re-scoring in the first 24 hours (REQ-029 is HN only), deletion checks.
 
 ## FEAT-006 Scoring
 

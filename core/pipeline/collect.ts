@@ -4,6 +4,7 @@
 // One run at a time (job lock); each pair is leased to one run (SKIP LOCKED); a failed pair
 // backs off and becomes a dead letter after MAX_ATTEMPTS.collect tries (TST-191, TST-192).
 import type {Json} from '../database.types.ts';
+import {createBlueskyAdapter} from '../adapters/bluesky/adapter.ts';
 import {createHnAdapter} from '../adapters/hn/adapter.ts';
 import {createRssAdapter, feedUrl, publicOnly, type Resolve} from '../adapters/rss/adapter.ts';
 import type {Feed, FetchResult, RateBudget, RawPayload, SourceAdapter} from '../adapters/types.ts';
@@ -48,9 +49,9 @@ const LOCK_S = 300;
 /** Stop starting pairs after this, well inside the Edge Function's 150 s limit. */
 const RUN_MS = 100_000;
 /** Minutes between collections of one pair (architecture.md: HN and RSS 60). */
-const INTERVAL_MIN: Record<string, number> = {hn: 60, rss: 60};
+const INTERVAL_MIN: Record<string, number> = {hn: 60, rss: 60, bluesky: 60};
 /** Requests per source per run, shared by all its pairs (and never more than the hour's budget left). */
-const RUN_BUDGET: Record<string, number> = {hn: 100, rss: 100};
+const RUN_BUDGET: Record<string, number> = {hn: 100, rss: 100, bluesky: 100};
 /** A pair's first run looks back this far (PROPOSED). */
 const FIRST_LOOKBACK_MS = 24 * 3_600_000;
 
@@ -199,7 +200,7 @@ export function restCollectStore(supabaseUrl: string, secretKey: string): Collec
 /** The whole job as the Edge Function runs it, with the real store, adapters and flags. */
 export function collectJob(supabaseUrl: string, secretKey: string, resolve: Resolve): Promise<RunCounts> {
   const flag = createFlags(restFlagLoader(supabaseUrl, secretKey));
-  const adapters = {hn: createHnAdapter(), rss: createRssAdapter({guard: publicOnly(resolve)})};
+  const adapters = {hn: createHnAdapter(), bluesky: createBlueskyAdapter(), rss: createRssAdapter({guard: publicOnly(resolve)})};
   return runJob('collect', ({runId, log}) => collect({
     store: restCollectStore(supabaseUrl, secretKey), adapters, runId, log,
     googleNewsOn: async (ws) => (await flag('source.google_news_rss', ws))?.enabled === true,

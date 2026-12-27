@@ -3,6 +3,7 @@ import {refresh} from 'next/cache';
 import {preview} from '@/core/domain/gate';
 import {parseTopic, rssFeed, splitTerms, type Sources, type TopicErrors, type TopicInput} from '@/core/domain/topic';
 import {workspaces} from '@/lib/server/auth';
+import type {Json} from '@/core/database.types';
 import {checkFeed} from '@/lib/server/feed-check';
 import {supabaseServer} from '@/lib/server/supabase';
 
@@ -13,7 +14,7 @@ export type CreateTopicState = {errors?: TopicErrors; error?: string; created?: 
 
 function formValues(form: FormData): TopicInput {
   const field = (name: string) => String(form.get(name) ?? '');
-  return {kind: field('kind'), name: field('name'), keywords: field('keywords'), excludes: field('excludes'), competitors: field('competitors'), hn: form.get('hn') === 'on', feeds: field('feeds')};
+  return {kind: field('kind'), name: field('name'), keywords: field('keywords'), excludes: field('excludes'), competitors: field('competitors'), hn: form.get('hn') === 'on', bluesky: form.get('bluesky') === 'on', feeds: field('feeds')};
 }
 
 /** Each feed fetched once, in parallel; the first that fails says why (REQ-013). */
@@ -21,10 +22,11 @@ async function feedError(urls: string[]): Promise<string | undefined> {
   return (await Promise.all(urls.map(checkFeed))).find(e => e !== null) ?? undefined;
 }
 
-/** New source rows for a Topic: Hacker News (on or off) and one per feed. */
+/** New source rows for a Topic: Hacker News and Bluesky (on or off), and one per feed. */
 function sourceRows(workspaceId: string, topicId: string, sources: Sources) {
   return [
     {workspace_id: workspaceId, topic_id: topicId, source: 'hn', config: {}, enabled: sources.hn},
+    {workspace_id: workspaceId, topic_id: topicId, source: 'bluesky', config: {}, enabled: sources.bluesky},
     ...sources.feeds.map(url => ({workspace_id: workspaceId, topic_id: topicId, source: 'rss', config: {url}, enabled: true})),
   ];
 }
@@ -60,8 +62,9 @@ export async function updateTopic(id: string, _prev: CreateTopicState, form: For
   const supabase = await supabaseServer();
   const known = await supabase.from('topic_sources').select('id, source, config').eq('topic_id', id).eq('workspace_id', current.id);
   if (known.error) return {error: `Could not load the Topic's sources: ${known.error.message}`, values};
-  // Each row as hn or its feed URL; Google News rows are left as they are, since the form doesn't offer them yet.
-  const rows = known.data.map(r => ({id: r.id, key: r.source === 'hn' ? 'hn' : r.source === 'rss' ? rssFeed(r.config) : null}))
+  // Each row as its source (hn, bluesky) or its feed URL; Google News rows are left as they are, since the form doesn't offer them yet.
+  const key = (r: {source: string; config: Json}) => (r.source === 'rss' ? rssFeed(r.config) : r.source);
+  const rows = known.data.map(r => ({id: r.id, key: key(r)}))
     .filter((r): r is {id: string; key: string} => r.key !== null && r.key !== 'google_news');
   const keys = new Set(rows.map(r => r.key));
   const bad = await feedError(parsed.sources.feeds.filter(url => !keys.has(url)));
@@ -73,8 +76,8 @@ export async function updateTopic(id: string, _prev: CreateTopicState, form: For
   if (!data.length) return {error: 'That Topic is gone: it was deleted', values};
   // Members may change only config and enabled on a source row (grant), so: add the new rows, then switch the rest on or off.
   // A feed taken off is switched off, not deleted, so its cursor stays. Saving again finishes a save that stopped half way.
-  const wanted = (key: string) => (key === 'hn' ? parsed.sources.hn : parsed.sources.feeds.includes(key));
-  const added = sourceRows(current.id, id, parsed.sources).filter(r => !keys.has(r.source === 'hn' ? 'hn' : rssFeed(r.config) ?? ''));
+  const wanted = (k: string) => (k === 'hn' ? parsed.sources.hn : k === 'bluesky' ? parsed.sources.bluesky : parsed.sources.feeds.includes(k));
+  const added = sourceRows(current.id, id, parsed.sources).filter(r => !keys.has(key(r) ?? ''));
   const steps = await Promise.all([
     added.length ? supabase.from('topic_sources').insert(added) : null,
     supabase.from('topic_sources').update({enabled: true}).in('id', rows.filter(r => wanted(r.key)).map(r => r.id)),

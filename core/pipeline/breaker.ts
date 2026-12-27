@@ -16,7 +16,8 @@ export const HAS_BREAKER = new Set(['hn', 'youtube', 'bluesky', 'reddit']);
 /** Consecutive failed calls that open the breaker. */
 export const FAILURES_TO_OPEN = 5;
 /** Requests per source per hour (PROPOSED; HN's stated limit is 10,000, integrations.md). */
-export const HOURLY_BUDGET: Record<string, number> = {hn: 1000, rss: 1000};
+// shortcut: Bluesky's limits without an account are unpublished; 300 an hour is a guess well under any seen, raise it once 429s stay at zero.
+export const HOURLY_BUDGET: Record<string, number> = {hn: 1000, rss: 1000, bluesky: 300};
 const HOUR = 3_600_000;
 const MIN = 60_000;
 
