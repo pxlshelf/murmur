@@ -239,7 +239,8 @@ PROPOSED (pitch), enforced by the `retention` job (REQ-073):
 
 | Data | Kept | Then |
 |---|---|---|
-| `raw_payloads` | 30 days (OD-15, decided 2026-12-20) | Deleted. Replay is possible only within this window. |
+| `raw_payloads` | 7 days (OD-15, decided 2026-12-20 as 30 days, changed by the founder 2026-12-27 for the 500 MB Free database) | Deleted. Replay is possible only within this window. |
+| `posts` no Topic matched (gated, no live match, no feedback) | 7 days from `created_at` (T-042) | Deleted with their unmatched topic posts and any story left empty. The gate checks a post once, so nothing reads them after the 7-day match preview. |
 | `posts` and their `topic_posts`, `scores`, `ai_labels`, `post_engagement`, `feedback` | 90 days from `published_at`; **YouTube 30 days** ([integrations.md](integrations.md#youtube-data-api-v3-phase-4)) | Deleted. Feedback is first folded into weight versions (already done by the learning job). |
 | Author handles | With the post (90 days) | Deleted with the post. Never copied into aggregates. `[OPEN] OD-08` |
 | `theme_weeks`, `insights_reports`, `spend_daily` | 2 years | Deleted |
@@ -248,9 +249,9 @@ PROPOSED (pitch), enforced by the `retention` job (REQ-073):
 | `outbox` | 90 days after `sent_at` or `dead` | Deleted |
 | `audit_log` | 2 years (ASSUMED) | Deleted |
 
-Built in T-027 for `raw_payloads` only: `run_retention()` runs daily at 03:00 UTC from pg_cron, as
-SQL (no Edge Function, since it is pure database work). It deletes payloads fetched more than 30
-days ago (at most 20,000 a run) and writes a `retention` row in `job_runs`; a failure deletes
+Built in T-027, changed in T-042: `run_retention()` runs daily at 03:00 UTC from pg_cron, as
+SQL (no Edge Function, since it is pure database work). It deletes payloads fetched more than 7
+days ago and never-matched posts made more than 7 days ago (at most 20,000 of each a run) and writes a `retention` row in `job_runs`; a failure deletes
 nothing and records why. Posts made from a deleted payload stay, with `raw_payload_id` set to
 null. The other rows in this table come with their tables (Phase 3 and 4).
 

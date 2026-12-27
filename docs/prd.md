@@ -125,7 +125,7 @@ See [operations.md](operations.md#cost-caps).
 | REQ-070 | Export a workspace's data (Topics, feedback, settings, its scored posts) as JSON and CSV. | P0 | 4 | Export completes for the largest beta workspace; contents match the database. |
 | REQ-071 | Delete a workspace or account. Runs as a verified job with an audit trail. | P0 | 4 | TST-170: no rows remain except the audit record. |
 | REQ-072 | A deletion at the source propagates to Murmur. | P0 | 4 | A post seen deleted at the source is purged within 24 h of detection. |
-| REQ-073 | Retention: posts 90 days (YouTube 30 days), aggregate totals 2 years, raw payloads 30 days (`[OPEN] OD-15`). | P0 | 2 (raw payloads), 4 (all) | Retention job tests with fixed clocks. |
+| REQ-073 | Retention: posts 90 days (YouTube 30 days), aggregate totals 2 years, raw payloads 7 days (OD-15), posts no Topic matched 7 days. | P0 | 2 (raw payloads), 4 (all) | Retention job tests with fixed clocks. |
 | REQ-074 | Theme follows the system setting before first paint, with a manual override (System, Light, Dark) in settings (D6). | P1 | 1 | No flash of the wrong theme; override persists across sessions. |
 
 ### Commercial readiness
