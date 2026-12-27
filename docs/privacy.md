@@ -16,7 +16,8 @@ beta ([roadmap.md](roadmap.md#phase-4-beta)).
 | Public posts: text, title, link, published time | Ranking, inbox | Public sources (HN, RSS, YouTube, Bluesky, Reddit if approved) | 90 days; YouTube 30 days | Supabase; post text and title to Anthropic for labels and explanations |
 | Author handles of public posts | Context in the inbox; dedupe | Public sources | With the post (`[OPEN] OD-08`) | Supabase |
 | Engagement counts | Reach and Speed | Public sources | With the post | Supabase |
-| Raw source payloads | Replay and debugging | Public sources | 30 days (`[OPEN] OD-15`) | Supabase |
+| Raw source payloads | Replay and debugging | Public sources | 7 days (OD-15) | Supabase |
+| Posts no Topic matched | Match preview | Public sources | 7 days (T-042) | Supabase |
 | Scores, labels, explanations | Inbox, R9 | Derived | With the post | Supabase |
 | Aggregates (themes, weekly counts) | Trends, insights | Derived | 2 years | Supabase |
 | Product events (no post text, no emails) | Product metrics | Server-side | 2 years | Supabase |
