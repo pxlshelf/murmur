@@ -8,7 +8,7 @@
 -- rows linked only to A's or only to B's topic.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(170);
+select plan(179);
 
 select set_config('t.a', (select id::text from public.workspaces where name = 'Workspace A'), true);
 select set_config('t.b', (select id::text from public.workspaces where name = 'Workspace B'), true);
@@ -45,6 +45,9 @@ values (current_setting('t.a')::uuid, 'a0000000-0000-0000-0000-000000000001', 'a
 insert into public.scores (workspace_id, topic_post_id, scoring_version, signals, inputs, inputs_hash, total, bucket, rules_only)
 select workspace_id, id, 'v1', '{}', '{}', 'rls', 50, 'review', true from public.topic_posts
 where topic_id in ('a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001');
+insert into public.ai_labels (workspace_id, topic_post_id, model, prompt_version, status, input_hash, batch_id, custom_id, cost_usd)
+select workspace_id, id, 'm', 'v', 'submitted', 'rls', 'rls', id::text, 0 from public.topic_posts
+where topic_id in ('a0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001');
 insert into public.feedback (workspace_id, topic_post_id, user_id, value)
 select workspace_id, id, case when topic_id = 'a0000000-0000-0000-0000-000000000001' then '00000000-0000-0000-0000-00000000000a'::uuid
   else '00000000-0000-0000-0000-00000000000b'::uuid end, 'useful' from public.topic_posts
@@ -66,6 +69,7 @@ insert into rls_tables values
   ('topic_sources', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'enabled = not enabled'),
   ('topic_posts', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'attempts = attempts + 1'),
   ('scores', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'total = 0'),
+  ('ai_labels', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'status = ''invalid'''),
   ('feedback', pg_temp.ws('workspace_id', 't.a'), pg_temp.ws('workspace_id', 't.b'), 'value = ''not_useful'''),
   ('posts', 'id = ''a0000000-0000-0000-0000-000000000002''', 'id = ''b0000000-0000-0000-0000-000000000002''', 'title = ''x'''),
   ('post_engagement', 'post_id = ''a0000000-0000-0000-0000-000000000002''',

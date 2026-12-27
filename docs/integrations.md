@@ -144,8 +144,10 @@ Token refresh must survive concurrent use: one refresh at a time per account, un
 | Spend limits | Organisation monthly limit and per-workspace spend limits in the Console (https://platform.claude.com/spending/spend-limits). A reached limit returns HTTP 400 `invalid_request_error`. | https://platform.claude.com/docs/en/api/rate-limits |
 | Data retention | Prompts and outputs "not retained by default" (Haiku 5.5 and Sonnet 5.5 aren't on the 30-day list). Batch data is kept 29 days. "Retained data is never used for model training without your express permission." | https://platform.claude.com/docs/en/manage-claude/api-and-data-retention |
 
+Client: the official SDK (`npm:@anthropic-ai/sdk@1.25.0`) in the `label` Edge Function only; `core/` stays SDK-free (ADR-010). It sends the key as `Authorization: Bearer` (checked against a local fake, 2026-12-27). Secret name: `ANTHROPIC_API_KEY`.
+
 Failure mapping: 429 and 529 → retry with backoff, then `rules_only`. 400 spend limit → stop all
-AI calls and raise the spend alert. Schema failure → one retry, then `rules_only`. See
+AI calls and raise the spend alert. Schema failure → `rules_only` (T-045: no retry yet). See
 [architecture.md](architecture.md#ai-stage).
 
 ### Supabase

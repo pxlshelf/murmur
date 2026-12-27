@@ -57,7 +57,7 @@ describe('explain (REQ-042)', () => {
     expect(why.relevance).toMatch(/is in the (title|text)/);
     expect(why.reach).toContain('Hacker News posts from the last 14 days');
     expect(why.intent).toMatch(/^Has (one|none) of “looking for”/);
-    expect(why.sentiment).toBe('Needs AI labels, which are not on yet');
+    expect(why.sentiment).toBe('Not explained: no AI label yet');
   });
 
   it('says when there is nothing to compare yet', () => {

@@ -1,13 +1,15 @@
-// The score step of `process` (T-032): matched topic posts → rules-only scores. The rules are
+// The score step of `process` (T-032): matched topic posts → scores, with the AI label when there is one (T-045). The rules are
 // core/domain/score.ts; this file turns score_inputs rows into its input and a stored score.
 import {gate} from '../domain/gate.ts';
-import {SCORING_VERSION, score, type ScoreInput, type SourcePrior} from '../domain/score.ts';
+import {SCORING_VERSION, score, type Label, type ScoreInput, type SourcePrior} from '../domain/score.ts';
 import type {TopicKind} from '../domain/topic.ts';
 
 export type ToScore = {
   id: string; kind: TopicKind; keywords: string[]; excludes: string[]; competitors: string[];
   source: string; news: boolean; title: string | null; body: string | null;
   age_hours: number; replies: number | null; reach: number | null; speed: number | null;
+  /** The latest good AI label (core/ai/label.ts), or null: rules only. */
+  label: Label | null;
 };
 export type ScoreRow = {
   topic_post_id: string; scoring_version: string; signals: object; inputs: object; inputs_hash: string;
@@ -34,7 +36,7 @@ export async function scoreBatch(rows: ToScore[]): Promise<{scores: ScoreRow[]; 
     }
     const input: ScoreInput = {
       kind: r.kind, source: prior(r), match, post, ageHours: r.age_hours, replies: r.replies,
-      reach: r.reach, speed: r.speed, label: null,
+      reach: r.reach, speed: r.speed, label: r.label,
     };
     const s = score(input);
     // The post text is hashed but not stored: it stays only in posts (deletion at source hides it).

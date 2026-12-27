@@ -129,6 +129,12 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
 - **Edge cases:** batch partially fails (per-request results); label arrives after the deadline
   (stored; next re-score uses it); post text in another language (labels still in the schema's
   enums); injection attempts (TST-160).
+- **Built (T-045, REQ-032 labels, ADR-028):** the `label` job sends scored matches to Claude Haiku 5.5 by
+  Batch, best rules score first, while today's caps allow ($0.10 a Topic, $1 a workspace, PROPOSED).
+  A good label re-scores the post: intent and sentiment come from it, and the post page says what the
+  label said. Until then, or when a label fails, the post page says "Not explained: scored by rules
+  only". Not built yet: explanations (REQ-033), the degraded alert, the cap notice in the Topic header.
+  Needs the founder's Claude API key in Supabase secrets; without it nothing is labelled.
 - **Degraded:** AI failing above 20% → inbox alert "Explanations paused. Posts are ranked by rules
   until the AI service recovers."
 

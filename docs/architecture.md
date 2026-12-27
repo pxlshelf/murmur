@@ -175,15 +175,12 @@ stateDiagram-v2
 stateDiagram-v2
   [*] --> matched: gate passed
   [*] --> filtered: gate failed (not stored as topic post)
-  matched --> labelling: batch submitted
-  matched --> scored: AI not allowed (cap, flag) → rules_only
-  labelling --> scored: labels valid
-  labelling --> scored: deadline / error → rules_only
+  matched --> scored: scored by rules at once (rules_only)
+  scored --> matched: AI label arrives (re-score, ADR-028)
   scored --> explaining: bucket = Act now
   scored --> done: Review or FYI
   explaining --> done: why stored, or rules_only after retries
   done --> scored: re-score (first 24 h)
-  labelling --> dead
   explaining --> dead
 ```
 
@@ -200,9 +197,8 @@ stops well before the 150 s Free wall-clock limit and 2 s CPU limit.
 |---|---|---|---|
 | `collect` | every 15 min | Topic × source pairs that are due (interval per source: HN and RSS 60 min; YouTube 360 min; Bluesky 60 min) | Search, store raw payloads, normalise into posts, advance cursors |
 | `process` | every 5 min | 500 posts | Dedupe, stories, gate → topic posts (normalise happens in `collect`, ADR-026). Dedupe built in T-021: one database call, `dedupe_posts`. Gate built in T-022: rules in `core/domain/gate.ts`; a post is checked only against Topics that collect from its source (for RSS, from the same feed); `items_in` = posts gated, `items_out` = topic posts made |
-| `label-submit` | every 15 min | Up to 1,000 topic posts | Spend check, then one Batch API request |
-| `label-collect` | every 10 min | Open batches | Store results; past the 60 min deadline → `rules_only` |
-| `score` | every 5 min | 500 topic posts | Score, bucket; write outbox rows in the same transaction. **Built in T-032 as the last step of `process`, rules only** (no label stage yet to wait for): `score_inputs` → `core/domain/score.ts` → `save_scores`. It becomes its own job when labelling lands |
+| `label` | every 10 min | Open batches, then up to 1,000 topic posts | **Built in T-045** ([ADR-028](decisions/ADR-028-label-after-rules-score.md)): store the results of ended batches (a good label puts its post back in the score queue), then send scored matches from the last 24 h, best rules score first, under the caps, as one Batch API request. One job instead of the planned `label-submit` and `label-collect`; no deadline. Without `ANTHROPIC_API_KEY` it labels nothing |
+| `score` | every 5 min | 500 topic posts | Score, bucket; write outbox rows in the same transaction. **Built in T-032 as the last step of `process`, rules only** at first: `score_inputs` → `core/domain/score.ts` → `save_scores`. Since T-045 `score_inputs` also returns the post's latest good label, so a re-queued post is scored with it |
 | `explain` | every 5 min | 20 Act now posts | Synchronous Sonnet call (D4) |
 | `engagement` | hourly | Posts under 24 h old | Refresh engagement, queue re-scores. **Built in T-033** at 20 past the hour: HN posts that a live Topic matched and that have engagement (comments have none), 500 a run; waits while the HN breaker isn't closed; `queue_rescores` puts their topic posts back to `matched`, and `process` scores them again. A re-score with an unchanged total stores no row |
 | `send` | every minute | 50 outbox rows | Deliver alerts |
@@ -213,7 +209,7 @@ stops well before the 150 s Free wall-clock limit and 2 s CPU limit.
 | `watchdog` | every 5 min | n/a | Symptom checks, health probe, operator alerts |
 
 Intervals are hypotheses set to meet R4's 3-hour p95: worst case ≈ 60 min collection wait +
-5 min process + up to 60 min label deadline + 5 min score ≈ 2 h 10 min (estimated).
+5 min process ≈ 1 h 5 min to a rules score (estimated); the AI label can move it later (ADR-028).
 
 ### One run at a time, leases and retries
 
@@ -267,7 +263,7 @@ those are latency-critical. `[OPEN] OD-10`.
 
 Rules:
 - **Validate every output** with structured outputs and a local schema check, and check
-  `stop_reason`. Invalid → one retry → `rules_only` with the reason stored.
+  `stop_reason`. Invalid → `rules_only` with the reason stored (no retry yet, ADR-028).
 - **Store** model ID, prompt version, status (`succeeded`, `invalid`, `errored`, `expired`,
   `skipped_cap`), confidence, input hash, token counts and estimated cost for every call
   (`ai_labels`).
@@ -276,7 +272,7 @@ Rules:
 - **Untrusted text:** post text goes inside a delimited data block. The system prompt says it is
   data and must never be followed as instructions. Outputs are enums and bounded strings only;
   free text is rendered as plain text, never HTML or Markdown links ([security.md](security.md#prompt-injection)).
-- **Spend check before every call** (R8). Cap reached → `skipped_cap` → `rules_only`.
+- **Spend check before every call** (R8). Cap reached → not sent → `rules_only`. Built in T-045 as a high estimate per request, summed with today's `ai_labels.cost_usd` (`core/ai/label.ts`); no `skipped_cap` rows are stored.
 
 ## Delivery and the outbox
 
