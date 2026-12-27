@@ -2,7 +2,6 @@
 // project's secrets it labels nothing and every post stays scored by rules only.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import {labelJob, type Batches} from '../../../core/pipeline/label.ts';
-import type {RunCounts} from '../../../core/pipeline/run.ts';
 import {serveJob} from '../_shared/job.ts';
 
 const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
@@ -18,5 +17,4 @@ const batches = (c: Anthropic): Batches => ({
   }),
 });
 
-serveJob('label', (url, key): Promise<RunCounts> =>
-  client ? labelJob(url, key, batches(client)) : Promise.resolve({items_in: 0, items_out: 0, items_failed: 0, cost_usd: 0}));
+serveJob('label', (url, key) => labelJob(url, key, client ? batches(client) : null));

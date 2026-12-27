@@ -65,6 +65,12 @@ describe('label job', () => {
     expect(counts).toMatchObject({items_in: 2, items_out: 2, items_failed: 0});
   });
 
+  it('without an API key, labels nothing and touches nothing', async () => {
+    const f = fakes({msgbatch_done: true}, [waiting('tp2')]);
+    expect(await label(f.store, null, 'run1', log)).toMatchObject({items_in: 0, items_out: 0});
+    expect(f.saved.results).toEqual([]);
+  });
+
   it('sends nothing for a Topic already at its cap today (TST-080)', async () => {
     const f = fakes({}, [waiting('tp2', {topic_spent: 0.1})]);
     await label(f.store, f.batches, 'run1', log);
