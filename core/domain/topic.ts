@@ -7,10 +7,10 @@ import {fold} from './gate.ts';
 export const topicKinds = ['brand', 'niche', 'client_hunting'] as const;
 export type TopicKind = (typeof topicKinds)[number];
 
-/** The form as typed. hn: collect from Hacker News; feeds: RSS feed URLs, commas or spaces between them (REQ-013). */
-export type TopicInput = {kind: string; name: string; keywords: string; excludes: string; competitors: string; hn: boolean; feeds: string};
+/** The form as typed. hn, bluesky: collect from Hacker News, Bluesky; feeds: RSS feed URLs, commas or spaces between them (REQ-013). */
+export type TopicInput = {kind: string; name: string; keywords: string; excludes: string; competitors: string; hn: boolean; bluesky: boolean; feeds: string};
 export type Topic = {kind: TopicKind; name: string; keywords: string[]; excludes: string[]; competitors: string[]};
-export type Sources = {hn: boolean; feeds: string[]};
+export type Sources = {hn: boolean; bluesky: boolean; feeds: string[]};
 
 /** What an rss topic_sources row reads: {url} gives the URL, {google_news: true} gives 'google_news', anything else null. */
 export function rssFeed(config: Json): string | null {
@@ -61,8 +61,8 @@ export function parseTopic(input: TopicInput): {topic: Topic; sources: Sources} 
   const feeds = [...new Set(typed.map((t) => httpUrl(t) ?? ''))];
   if (bad) errors.feeds = `"${bad.slice(0, 40)}" isn't a web address: start it with https://`;
   else if (feeds.length > FEEDS_MAX) errors.feeds = `Use at most ${FEEDS_MAX} feeds`;
-  else if (!input.hn && !feeds.length) errors.feeds = 'Choose Hacker News or add a feed, or the Topic collects nothing';
+  else if (!input.hn && !input.bluesky && !feeds.length) errors.feeds = 'Choose Hacker News or Bluesky, or add a feed, or the Topic collects nothing';
 
   if (Object.keys(errors).length) return {errors};
-  return {topic: {kind: input.kind as TopicKind, name, ...terms}, sources: {hn: input.hn, feeds}};
+  return {topic: {kind: input.kind as TopicKind, name, ...terms}, sources: {hn: input.hn, bluesky: input.bluesky, feeds}};
 }
