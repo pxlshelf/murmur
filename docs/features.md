@@ -114,6 +114,11 @@ Flows: [user-flows.md](user-flows.md). Status for all features today: **Not star
   search, no account; posts are matched by the same gate. Not built yet: Bluesky engagement refresh
   and re-scoring in the first 24 hours (REQ-029 is HN only), deletion checks.
 
+- **Built (T-046, Threads, founder 2026-12-28, ADR-029):** "Collect from Threads" in the Topic form, off by
+  default. Meta's keyword search, newest first, per keyword. Needs the founder's Threads token in
+  `THREADS_ACCESS_TOKEN`; until Meta approves keyword search it finds only the token owner's posts.
+  No engagement counts, so Reach and Speed are not available.
+
 ## FEAT-006 Scoring
 
 - **States per topic post:** matched, labelling, scored (`rules_only` or labelled), done; FYI is

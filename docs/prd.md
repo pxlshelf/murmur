@@ -201,7 +201,7 @@ Each signal produces a value `s` from 0 to 1. Points = weight × s.
 | Speed (Client hunting) | Freshness = max(0, 1 − age_hours ÷ 24) × reply factor, where reply factor = 1.0 for 0–2 replies, 0.7 for 3–10, 0.4 for more. | Always (age); reply factor 1.0 when replies are unknown. |
 | Intent | Intent value by label and Topic kind (table below). Rules-only fallback: 0.5 if the text matches the kind's intent phrases (such as "looking for", "recommend", "hiring", "switching from"), else 0. | AI label, or the rules fallback. |
 | Sentiment | `s` = absolute value of AI sentiment (−1 to 1): strength, not direction. | AI label only. Otherwise "not available". |
-| Source | Per-source prior from config: news 1.0, HN 0.8, Reddit 0.8, YouTube 0.6, Bluesky 0.6, blog RSS 0.4. | Always. |
+| Source | Per-source prior from config: news 1.0, HN 0.8, Reddit 0.8, YouTube 0.6, Bluesky 0.6, Threads 0.6 (PROPOSED, T-046), blog RSS 0.4. | Always. |
 
 Intent values (PROPOSED by this doc, to be tuned):
 

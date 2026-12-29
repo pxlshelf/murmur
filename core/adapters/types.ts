@@ -2,8 +2,8 @@
 // Web APIs only: Edge Functions import core/ directly, so imports carry their .ts extension.
 import type {Json} from '../database.types.ts';
 
-/** Same list as the source check in the content schema migration. */
-export type SourceId = 'hn' | 'rss' | 'youtube' | 'bluesky' | 'reddit';
+/** Same list as the source checks in the content schema migration (threads: *_threads_source.sql). */
+export type SourceId = 'hn' | 'rss' | 'youtube' | 'bluesky' | 'reddit' | 'threads';
 export type ExternalId = string;
 
 /** A feed and what it sent last time, for a conditional request (RFC 9110). */

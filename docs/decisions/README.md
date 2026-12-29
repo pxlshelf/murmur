@@ -33,6 +33,7 @@ founder.
 | [ADR-025](ADR-025-job-lock-and-cron-auth.md) | Job lock as a row with an expiry; pg_cron calls jobs with the secret key from Vault | Accepted |
 | [ADR-026](ADR-026-normalise-in-collect.md) | Normalise inside collect, in one transaction with the raw payload | Accepted |
 | [ADR-027](ADR-027-breaker-per-upstream.md) | A breaker only for sources with one upstream; each RSS feed fails on its own | Accepted |
+| [ADR-029](ADR-029-threads-source.md) | Threads through Meta's official keyword search; founder's token in a secret; off by default | Accepted |
 | [ADR-028](ADR-028-label-after-rules-score.md) | Score by rules first, re-score when the AI label arrives; one label job, no deadline | Proposed |
 
 Paid services and their ADRs: Vercel Pro (001), Supabase Pro and PITR (008, 016), Claude API
