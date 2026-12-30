@@ -4,7 +4,7 @@
 export const sourceHealths = ['collecting', 'retrying', 'rate_limited', 'down', 'paused', 'not_started'] as const;
 export type SourceHealth = (typeof sourceHealths)[number];
 
-export const sourceLabel: Record<string, string> = {hn: 'Hacker News', rss: 'RSS', youtube: 'YouTube', bluesky: 'Bluesky', reddit: 'Reddit'};
+export const sourceLabel: Record<string, string> = {hn: 'Hacker News', rss: 'RSS', youtube: 'YouTube', bluesky: 'Bluesky', reddit: 'Reddit', threads: 'Threads'};
 
 /** One Topic × source pair, as members may read it. */
 export type PairFacts = {source: string; config: unknown; enabled: boolean; status: string; attempts: number; last_success_at: string | null};

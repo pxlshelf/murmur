@@ -12,12 +12,13 @@ export type SourceRow = {
   last_success_at: string | null; last_error: string | null;
 };
 
-export const HAS_BREAKER = new Set(['hn', 'youtube', 'bluesky', 'reddit']);
+export const HAS_BREAKER = new Set(['hn', 'youtube', 'bluesky', 'reddit', 'threads']);
 /** Consecutive failed calls that open the breaker. */
 export const FAILURES_TO_OPEN = 5;
 /** Requests per source per hour (PROPOSED; HN's stated limit is 10,000, integrations.md). */
 // shortcut: Bluesky's limits without an account are unpublished; 300 an hour is a guess well under any seen, raise it once 429s stay at zero.
-export const HOURLY_BUDGET: Record<string, number> = {hn: 1000, rss: 1000, bluesky: 300};
+// threads: Meta allows 2,200 keyword queries a rolling 24 hours per user, so about 90 an hour (integrations.md).
+export const HOURLY_BUDGET: Record<string, number> = {hn: 1000, rss: 1000, bluesky: 300, threads: 90};
 const HOUR = 3_600_000;
 const MIN = 60_000;
 

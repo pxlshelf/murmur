@@ -2,7 +2,7 @@
 import {describe, expect, it} from 'vitest';
 import {parseTopic, splitTerms} from './topic';
 
-const ok = {kind: 'brand', name: 'Supabase', keywords: 'supabase', excludes: '', competitors: '', hn: true, bluesky: false, feeds: ''};
+const ok = {kind: 'brand', name: 'Supabase', keywords: 'supabase', excludes: '', competitors: '', hn: true, bluesky: false, threads: false, feeds: ''};
 const errors = (input: Partial<typeof ok>) => {
   const r = parseTopic({...ok, ...input});
   return 'errors' in r ? r.errors : {};
@@ -14,7 +14,7 @@ describe('Topic validation (TST-198)', () => {
   });
 
   it('accepts a valid Topic', () => {
-    expect(parseTopic({...ok, competitors: 'Neon, Firebase'})).toEqual({topic: {kind: 'brand', name: 'Supabase', keywords: ['supabase'], excludes: [], competitors: ['Neon', 'Firebase']}, sources: {hn: true, bluesky: false, feeds: []}});
+    expect(parseTopic({...ok, competitors: 'Neon, Firebase'})).toEqual({topic: {kind: 'brand', name: 'Supabase', keywords: ['supabase'], excludes: [], competitors: ['Neon', 'Firebase']}, sources: {hn: true, bluesky: false, threads: false, feeds: []}});
   });
 
   it('checks the name, kind and term limits', () => {
@@ -35,7 +35,7 @@ describe('Topic validation (TST-198)', () => {
 
   it('takes feed URLs with commas or spaces between them, repeats dropped (REQ-013)', () => {
     const r = parseTopic({...ok, hn: false, feeds: ' https://Supabase.com/rss.xml,\nhttps://supabase.com/rss.xml  http://example.com/feed '});
-    expect('sources' in r && r.sources).toEqual({hn: false, bluesky: false, feeds: ['https://supabase.com/rss.xml', 'http://example.com/feed']});
+    expect('sources' in r && r.sources).toEqual({hn: false, bluesky: false, threads: false, feeds: ['https://supabase.com/rss.xml', 'http://example.com/feed']});
   });
 
   it('refuses a feed that is not http(s), more than 10 feeds, and a Topic with no source', () => {
@@ -44,5 +44,6 @@ describe('Topic validation (TST-198)', () => {
     expect(errors({feeds: Array.from({length: 11}, (_, i) => `https://e.com/${i}`).join(' ')}).feeds).toBe('Use at most 10 feeds');
     expect(errors({hn: false}).feeds).toContain('collects nothing');
     expect(parseTopic({...ok, hn: false, bluesky: true})).toMatchObject({sources: {hn: false, bluesky: true, feeds: []}});
+    expect(parseTopic({...ok, hn: false, threads: true})).toMatchObject({sources: {hn: false, threads: true, feeds: []}});
   });
 });

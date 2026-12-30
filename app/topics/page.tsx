@@ -69,10 +69,11 @@ async function Topics() {
           const on = t.topic_sources.filter(s => s.enabled);
           const hn = on.some(s => s.source === 'hn');
           const bluesky = on.some(s => s.source === 'bluesky');
+          const threads = on.some(s => s.source === 'threads');
           const rss = on.flatMap(s => (s.source === 'rss' ? [rssFeed(s.config)] : []));
           const news = rss.includes('google_news');
           const feeds = rss.filter((f): f is string => f !== null && f !== 'google_news');
-          const sources = [hn && 'Hacker News', bluesky && 'Bluesky', news && 'Google News', feeds.length && (feeds.length === 1 ? '1 feed' : `${feeds.length} feeds`)].filter(Boolean).join(', ');
+          const sources = [hn && 'Hacker News', bluesky && 'Bluesky', threads && 'Threads', news && 'Google News', feeds.length && (feeds.length === 1 ? '1 feed' : `${feeds.length} feeds`)].filter(Boolean).join(', ');
           return (
           <TableRow key={t.id}>
             <TableCell>{t.name}</TableCell>
@@ -81,7 +82,7 @@ async function Topics() {
             <TableCell>{t.excludes.join(', ') || 'None'}</TableCell>
             <TableCell>{t.competitors.join(', ') || 'None'}</TableCell>
             <TableCell>{sources || 'None'}</TableCell>
-            <TableCell><TopicActions id={t.id} name={t.name} values={{kind: t.kind, name: t.name, keywords: t.keywords.join(', '), excludes: t.excludes.join(', '), competitors: t.competitors.join(', '), hn, bluesky, feeds: feeds.join(', ')}} /></TableCell>
+            <TableCell><TopicActions id={t.id} name={t.name} values={{kind: t.kind, name: t.name, keywords: t.keywords.join(', '), excludes: t.excludes.join(', '), competitors: t.competitors.join(', '), hn, bluesky, threads, feeds: feeds.join(', ')}} /></TableCell>
           </TableRow>
           );
         })}

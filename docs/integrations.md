@@ -78,6 +78,21 @@ Checked by calling the API on 2026-12-27; docs.bsky.app still redirects to empty
 If Bluesky starts refusing calls without an account, use a dedicated Murmur service account, never
 a user's credentials.
 
+### Threads (Meta, built in T-046)
+
+Read from Meta's docs on 2026-12-28 (keyword search, retrieve posts, long-lived tokens, overview,
+Platform Terms of 2026-02-03). No call has been made yet: Murmur has no token.
+
+| Item | Fact | Status |
+|---|---|---|
+| Search endpoint | `GET https://graph.threads.com/v1.0/keyword_search` with `q` (required), `search_type` (`TOP` default or `RECENT`), `search_mode` (`KEYWORD` or `TAG`), `media_type`, `since` and `until` (Unix time), `limit` (default 25, max 100), `author_username`, `fields`. Keywords Threads deems sensitive return an empty array. | CONFIRMED (docs) |
+| Fields | `id`, `text`, `media_type`, `permalink` (left out for copyrighted or flagged media), `shortcode`, `timestamp` (ISO 8601, `+0000`), `username`, `is_reply`, `is_quote_post`; `owner` is not returned. No engagement counts. | CONFIRMED (docs) |
+| Paging | No cursor shown for search; Murmur pages back with `until`. | UNVERIFIED |
+| Limits | 2,200 queries a rolling 24 hours per user, across apps; repeats count; queries with no results don't. The answer when over it is not documented (Murmur treats 429 as the limit). | CONFIRMED limit; UNVERIFIED error |
+| Access | `threads_basic` and `threads_keyword_search`. "If your app has not been approved for the `threads_keyword_search` permission, the search is performed only on posts owned by the authenticated user." Business Verification is not mentioned on these pages. | CONFIRMED (docs) |
+| Tokens | Short-lived 1 hour; exchanged server-side (`th_exchange_token`, needs the app secret) for a long-lived token valid 60 days, refreshable (`refresh_access_token?grant_type=th_refresh_token`) once at least 24 hours old and not expired. Murmur sends it as `Authorization: Bearer`. | CONFIRMED lifetime; UNVERIFIED Bearer header |
+| Terms | Platform Terms 3.a forbid surveillance tools, selling Platform Data, and building user profiles without consent; 3.d requires updating or deleting Platform Data promptly on a user's or Meta's request, and when no longer needed. The privacy policy must say how users can ask for deletion. No caching or attribution rule found. | CONFIRMED (Platform Terms) |
+
 ### Reddit Data API (Phase 4, only if approved)
 
 | Item | Fact | Status |

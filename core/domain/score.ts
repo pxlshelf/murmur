@@ -19,7 +19,7 @@ export const weights: Record<TopicKind, Record<Signal, number>> = {
   client_hunting: {relevance: 25, reach: 5, speed: 25, intent: 35, sentiment: 5, source: 5},
 };
 
-export const sourcePrior = {news: 1, hn: 0.8, reddit: 0.8, youtube: 0.6, bluesky: 0.6, blog: 0.4} as const;
+export const sourcePrior = {news: 1, hn: 0.8, reddit: 0.8, youtube: 0.6, bluesky: 0.6, threads: 0.6, blog: 0.4} as const;
 export type SourcePrior = keyof typeof sourcePrior;
 
 const intentValue: Record<Intent, Record<TopicKind, number>> = {

@@ -14,7 +14,7 @@ export type CreateTopicState = {errors?: TopicErrors; error?: string; created?: 
 
 function formValues(form: FormData): TopicInput {
   const field = (name: string) => String(form.get(name) ?? '');
-  return {kind: field('kind'), name: field('name'), keywords: field('keywords'), excludes: field('excludes'), competitors: field('competitors'), hn: form.get('hn') === 'on', bluesky: form.get('bluesky') === 'on', feeds: field('feeds')};
+  return {kind: field('kind'), name: field('name'), keywords: field('keywords'), excludes: field('excludes'), competitors: field('competitors'), hn: form.get('hn') === 'on', bluesky: form.get('bluesky') === 'on', threads: form.get('threads') === 'on', feeds: field('feeds')};
 }
 
 /** Each feed fetched once, in parallel; the first that fails says why (REQ-013). */
@@ -22,11 +22,12 @@ async function feedError(urls: string[]): Promise<string | undefined> {
   return (await Promise.all(urls.map(checkFeed))).find(e => e !== null) ?? undefined;
 }
 
-/** New source rows for a Topic: Hacker News and Bluesky (on or off), and one per feed. */
+/** New source rows for a Topic: Hacker News, Bluesky and Threads (on or off), and one per feed. */
 function sourceRows(workspaceId: string, topicId: string, sources: Sources) {
   return [
     {workspace_id: workspaceId, topic_id: topicId, source: 'hn', config: {}, enabled: sources.hn},
     {workspace_id: workspaceId, topic_id: topicId, source: 'bluesky', config: {}, enabled: sources.bluesky},
+    {workspace_id: workspaceId, topic_id: topicId, source: 'threads', config: {}, enabled: sources.threads},
     ...sources.feeds.map(url => ({workspace_id: workspaceId, topic_id: topicId, source: 'rss', config: {url}, enabled: true})),
   ];
 }
@@ -62,7 +63,7 @@ export async function updateTopic(id: string, _prev: CreateTopicState, form: For
   const supabase = await supabaseServer();
   const known = await supabase.from('topic_sources').select('id, source, config').eq('topic_id', id).eq('workspace_id', current.id);
   if (known.error) return {error: `Could not load the Topic's sources: ${known.error.message}`, values};
-  // Each row as its source (hn, bluesky) or its feed URL; Google News rows are left as they are, since the form doesn't offer them yet.
+  // Each row as its source (hn, bluesky, threads) or its feed URL; Google News rows are left as they are, since the form doesn't offer them yet.
   const key = (r: {source: string; config: Json}) => (r.source === 'rss' ? rssFeed(r.config) : r.source);
   const rows = known.data.map(r => ({id: r.id, key: key(r)}))
     .filter((r): r is {id: string; key: string} => r.key !== null && r.key !== 'google_news');
@@ -76,7 +77,7 @@ export async function updateTopic(id: string, _prev: CreateTopicState, form: For
   if (!data.length) return {error: 'That Topic is gone: it was deleted', values};
   // Members may change only config and enabled on a source row (grant), so: add the new rows, then switch the rest on or off.
   // A feed taken off is switched off, not deleted, so its cursor stays. Saving again finishes a save that stopped half way.
-  const wanted = (k: string) => (k === 'hn' ? parsed.sources.hn : k === 'bluesky' ? parsed.sources.bluesky : parsed.sources.feeds.includes(k));
+  const wanted = (k: string) => (k === 'hn' ? parsed.sources.hn : k === 'bluesky' ? parsed.sources.bluesky : k === 'threads' ? parsed.sources.threads : parsed.sources.feeds.includes(k));
   const added = sourceRows(current.id, id, parsed.sources).filter(r => !keys.has(key(r) ?? ''));
   const steps = await Promise.all([
     added.length ? supabase.from('topic_sources').insert(added) : null,

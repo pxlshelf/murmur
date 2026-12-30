@@ -51,6 +51,7 @@ export function TopicForm({edit}: {edit?: {id: string; values: TopicInput}}) {
       <MatchPreview />
       <label className="flex items-center gap-2 type-label"><Checkbox name="hn" defaultChecked={v?.hn ?? true} />Collect from Hacker News</label>
       <label className="flex items-center gap-2 type-label"><Checkbox name="bluesky" defaultChecked={v?.bluesky ?? true} />Collect from Bluesky</label>
+      <label className="flex items-center gap-2 type-label"><Checkbox name="threads" defaultChecked={v?.threads ?? false} />Collect from Threads</label>
       <Field name="feeds">
         <FieldLabel>RSS feeds</FieldLabel>
         <Input name="feeds" defaultValue={v?.feeds} placeholder="https://supabase.com/rss.xml" autoComplete="off" />
@@ -84,7 +85,7 @@ function MatchPreview() {
         : <>
             <p className="type-body-sm text-text-2">
               {result.matched} of {result.total} recent posts match: the last 7 days of this workspace&rsquo;s feeds and matches.
-              Hacker News and Bluesky are searched per keyword, so a new keyword&rsquo;s posts from them arrive after saving.
+              Hacker News, Bluesky and Threads are searched per keyword, so a new keyword&rsquo;s posts from them arrive after saving.
             </p>
             {result.examples.length > 0 && (
               <ul className="flex list-disc flex-col gap-1 pl-5 type-body-sm">
