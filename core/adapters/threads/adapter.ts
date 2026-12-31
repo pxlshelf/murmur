@@ -31,6 +31,16 @@ function isPage(v: unknown): v is Page {
   return typeof p === 'object' && p !== null && Array.isArray(p.data);
 }
 
+/** Meta's reason for a refusal, from its {error: {message, code}} body; it never echoes the token. */
+async function reasonOf(res: Response): Promise<string> {
+  try {
+    const e = ((await res.json()) as {error?: {message?: unknown; code?: unknown}}).error;
+    return typeof e?.message === 'string' ? `: ${e.message.slice(0, 200)} (code ${String(e.code)})` : '';
+  } catch {
+    return '';
+  }
+}
+
 const seconds = (ms: number) => String(Math.floor(ms / 1000));
 
 /** The post's link. Meta leaves out `permalink` for copyrighted or flagged media; then it is built from the shortcode. */
@@ -82,10 +92,7 @@ export function createThreadsAdapter(opts: ThreadsOptions): SourceAdapter {
           });
           // shortcut: Meta doesn't document the over-limit answer; 429 is treated as the limit, anything else fails the pair. Check the first real one.
           if (res.status === 429) return {payloads, rateLimit: await rateLimitOf(res)};
-          if (!res.ok) {
-            await res.body?.cancel();
-            throw new Error(`threads: keyword_search answered ${res.status}`);
-          }
+          if (!res.ok) throw new Error(`threads: keyword_search answered ${res.status}${await reasonOf(res)}`);
           let body: unknown;
           try {
             body = await res.json();
