@@ -83,7 +83,7 @@ describe('Threads adapter (TST-100)', () => {
 
   it('refusals and changed shapes fail loudly', async () => {
     const denied = await serve((_, res) => json(res, '{"error":{"message":"Invalid OAuth access token","code":190}}', 400));
-    await expect(denied.threads.search({terms: ['supabase']}, SINCE, budget(5), never)).rejects.toThrow('threads: keyword_search answered 400');
+    await expect(denied.threads.search({terms: ['supabase']}, SINCE, budget(5), never)).rejects.toThrow('threads: keyword_search answered 400: Invalid OAuth access token (code 190)');
     const changed = await serve((_, res) => json(res, '{"results": []}'));
     await expect(changed.threads.search({terms: ['supabase']}, SINCE, budget(5), never)).rejects.toThrow('response shape changed');
   });
