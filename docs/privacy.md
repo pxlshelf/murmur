@@ -13,7 +13,7 @@ beta ([roadmap.md](roadmap.md#phase-4-beta)).
 | Account: email, auth identifiers | Sign-in, invites, alerts | The user | Until account deletion | Supabase (hosting, Auth), Resend (emails) |
 | Workspace data: Topics, settings, feedback, alert channels | The service | The user | Until deletion | Supabase |
 | Slack webhook URLs (encrypted) | Sending alerts | The user | Until removed | Supabase, Slack |
-| Public posts: text, title, link, published time | Ranking, inbox | Public sources (HN, RSS, YouTube, Bluesky, Reddit if approved) | 90 days; YouTube 30 days | Supabase; post text and title to Anthropic for labels and explanations |
+| Public posts: text, title, link, published time | Ranking, inbox | Public sources (HN, RSS, Bluesky, Threads; YouTube and Reddit later) | 90 days; YouTube 30 days | Supabase; post text and title to Anthropic for labels and explanations |
 | Author handles of public posts | Context in the inbox; dedupe | Public sources | With the post (`[OPEN] OD-08`) | Supabase |
 | Engagement counts | Reach and Speed | Public sources | With the post | Supabase |
 | Raw source payloads | Replay and debugging | Public sources | 7 days (OD-15) | Supabase |
@@ -65,4 +65,11 @@ NFR-012).
 
 - A privacy notice and beta terms, reviewed by a qualified person.
 - The checks in the table above resolved and recorded here.
-- A contact address for privacy requests (`[OPEN] OD-09`).
+- A contact address for privacy requests: pxlshelf@gmail.com (founder, 2026-12-31; closes OD-09).
+
+## Public notice (T-047)
+
+`/privacy` is the public notice, open without signing in, written from this page. It names Pixel
+Shelf as the operator (founder, 2026-12-31), the retention above, the processors, and how to ask
+for deletion (`/privacy#deletion`, also the data deletion URL for Meta). It makes no compliance
+claim and is not yet reviewed by a qualified person. Change it when this page changes.
