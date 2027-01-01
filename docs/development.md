@@ -151,8 +151,8 @@ How sign-in works ([ADR-024](decisions/ADR-024-sign-in-methods.md)), in plain wo
 
 Settings the **hosted** project needs (founder, in the Supabase dashboard; local ones are in
 `supabase/config.jsonc`):
-1. Authentication → URL Configuration: Site URL `https://pxlshelf-murmur.vercel.app`; Redirect
-   URLs `https://pxlshelf-murmur.vercel.app/**` and `https://*-pixel-shelf.vercel.app/**`
+1. Authentication → URL Configuration: Site URL `https://murmur.pxlshelf.com`; Redirect
+   URLs `https://murmur.pxlshelf.com/**`, `https://pxlshelf-murmur.vercel.app/**` (old address) and `https://*-pixel-shelf.vercel.app/**`
    (previews).
 2. Email templates: **skipped for now.** On the free plan, Supabase lets you edit them only with
    your own mail sender (custom SMTP), and that needs a domain. The default email link still
@@ -185,8 +185,10 @@ Settings the **hosted** project needs (founder, in the Supabase dashboard; local
   protection on GitHub Free.
 - Every PR gets a Vercel preview (Preview env vars → `murmur-dev`, never production). The founder
   clicks through it before merging.
-- **The founder's everyday address is `https://pxlshelf-murmur.vercel.app`** (production, on
+- **The founder's everyday address is `https://murmur.pxlshelf.com`** (production, on
   `murmur-dev` until `murmur-prod` exists: ADR-022 amendment). It updates on every merge to `main`.
+  The domain is a Cloudflare DNS record for `pxlshelf.com` pointing at Vercel;
+  `https://pxlshelf-murmur.vercel.app` still serves the same deployment.
 - **Which database is this deployment using?** Open `/api/health` on it. It answers
   `{"status":"ok","project":"<ref>"}`: `<ref>` is the Supabase project ID (the part before
   `.supabase.co`), or `local` for the Docker stack. `down` (503) means Supabase's

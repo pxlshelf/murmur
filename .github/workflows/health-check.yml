@@ -18,6 +18,6 @@ jobs:
     steps:
       - name: /api/health says ok
         run: |
-          body=$(curl -sS --max-time 15 --retry 2 https://pxlshelf-murmur.vercel.app/api/health)
+          body=$(curl -sS --max-time 15 --retry 2 https://murmur.pxlshelf.com/api/health)
           echo "$body"
           [ "$(jq -r .status <<<"$body")" = ok ]

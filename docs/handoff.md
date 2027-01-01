@@ -228,7 +228,7 @@ passed on the third try. If `verify` fails, rerun it and save the output
 (`npm run verify > verify.log 2>&1`), then look for "Failed Tests" in it.
 
 **Health check is done:** `.github/workflows/health-check.yml` calls
-`https://pxlshelf-murmur.vercel.app/api/health` every 30 minutes and fails unless it says `ok`;
+`https://murmur.pxlshelf.com/api/health` every 30 minutes and fails unless it says `ok`;
 GitHub emails the founder on a failed run. This closes the T-013 gap above. It can also be run by
 hand (Actions → Health check → Run workflow).
 
@@ -476,3 +476,4 @@ No blockers. These need checking before the task named:
 | 2026-12-28 | T-046 | Threads collector ([ADR-029](decisions/ADR-029-threads-source.md), founder decision): adapter, TST-100 contract test (fixtures from Meta's documented example, not recorded), source checks migration, "Collect from Threads" (off by default). **Founder steps:** finish the Meta app (Threads use case, `threads_basic`, `threads_keyword_search`, yourself as tester); make a long-lived token; add it as `THREADS_ACCESS_TOKEN` in murmur-dev's Edge Function secrets; tick Threads on a Topic; record the screencast for App Review. Refresh the token before 60 days | Meta App Review |
 | 2026-12-31 | T-046 live run | Token in murmur-dev; Threads ticked on Postgres. Meta refuses search: `403: Application does not have permission for this action (code 10)` (PR #60 now records Meta's reason). Testers cannot search before App Review, unlike the docs suggested. The pair is a dead letter; replay it from Sources after approval | App Review |
 | 2026-12-31 | T-047 | Public privacy notice at `/privacy` for Meta's App Review (privacy policy URL; deletion steps at `/privacy#deletion`). Operator Pixel Shelf, contact pxlshelf@gmail.com (founder). **Founder steps:** in the Meta app, set the privacy policy URL and the data deletion URL, add an app icon, then submit `threads_keyword_search` for review | Meta App Review |
+| 2026-12-31 | T-048 | Production moves to `https://murmur.pxlshelf.com` (Cloudflare DNS to Vercel; the old `pxlshelf-murmur.vercel.app` still works). Supabase Site URL and redirect list updated; the health check calls the new domain. Use the new domain in the Meta app (privacy and deletion URLs) | Meta App Review |
