@@ -73,3 +73,9 @@ NFR-012).
 Shelf as the operator (founder, 2026-12-31), the retention above, the processors, and how to ask
 for deletion (`/privacy#deletion`, also the data deletion URL for Meta). It makes no compliance
 claim and is not yet reviewed by a qualified person. Change it when this page changes.
+
+**Meta callbacks (T-049).** `POST /api/meta/uninstall` and `POST /api/meta/delete` take Meta's
+`signed_request`, check it with `THREADS_APP_SECRET` (Vercel env var) and refuse anything unsigned.
+Murmur holds no Threads user accounts or tokens, so neither deletes anything: uninstall answers
+200, delete answers `{url: /privacy#deletion, confirmation_code}` (the same code for the same
+user). If Murmur ever stores Threads user data, these routes must delete it.
