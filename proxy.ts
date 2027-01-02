@@ -4,8 +4,8 @@ import {createServerClient} from '@supabase/ssr';
 import {NextResponse, type NextRequest} from 'next/server';
 import {originOf} from '@/lib/server/safe-next';
 
-// /privacy: the public privacy notice, linked from Meta's App Review.
-const PUBLIC = ['/sign-in', '/auth/', '/api/health', '/privacy'];
+// /privacy: the public privacy notice; /api/meta/: Meta's signed callbacks (both for App Review).
+const PUBLIC = ['/sign-in', '/auth/', '/api/health', '/privacy', '/api/meta/'];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({request});
